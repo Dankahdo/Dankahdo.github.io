@@ -1,0 +1,93 @@
+/* menu.css: the main menu screen.
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones. */
+
+/* ---------- Main menu ----------
+   After the PS1 menu screen: a big title on a bar across the top, an OK hint
+   at the right, and slanted option bars stacked down the right-hand side. */
+.menu-screen { padding: 0; }
+/* Big tinted mecha art behind everything, like the menu's key art */
+.screen-art {
+  position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  display: flex; align-items: center; justify-content: flex-start; overflow: hidden;
+}
+.screen-art img {
+  height: 118%; width: auto; max-width: none; margin-left: -4%;
+  opacity: 0.38; filter: saturate(0.7) hue-rotate(-12deg) drop-shadow(0 0 30px rgb(var(--c-primary-rgb) / 0.6));
+  -webkit-mask-image: linear-gradient(90deg, var(--c-ink) 40%, transparent 85%);
+  mask-image: linear-gradient(90deg, var(--c-ink) 40%, transparent 85%);
+  animation: ps1-jitter 0.8s steps(1) infinite;
+}
+.menu-screen::after { z-index: 5; }
+/* Purple wash over the art */
+.screen-art::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgb(var(--menu-band-rgb) / 0.35), rgb(var(--menu-band-dark-rgb) / 0.1) 60%, rgb(var(--menu-band-rgb) / 0.3));
+}
+
+.menu-screen__bar {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: clamp(1.2rem, 3.5vw, 2.4rem) 0 0 clamp(1rem, 4vw, 3rem);
+}
+/* Thin top rule from the title to the right edge, with a bevelled step */
+.menu-screen__bar::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0.45rem; height: 3px;
+  background: linear-gradient(90deg, var(--c-pink), var(--c-hot) 35%, var(--c-primary) 70%, var(--c-pink));
+  opacity: 0.85;
+}
+.menu-screen__title {
+  /* Takes the space left in the bar; js/app/menu.js shrinks the font if the text is wider */
+  flex: 1 1 0; min-width: 0;
+  font-size: clamp(2.6rem, 11vw, 6.5rem); padding-bottom: 0.25rem;
+  background: linear-gradient(180deg, var(--c-white) 0 18%, var(--menu-title-mid) 35%, var(--menu-title-warm) 62%, var(--c-pink) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(3px 3px 0 rgb(var(--c-primary-deep-rgb) / 0.9)) drop-shadow(0 0 18px rgb(var(--c-pink-rgb) / 0.45));
+}
+.menu-screen__title::before, .menu-screen__title::after { display: none; }
+.menu-screen__hint { align-self: flex-start; margin-top: 0.4rem !important; font-size: 1rem; padding-right: 2rem; }
+
+.menu-screen__player {
+  display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0 0 !important;
+  padding-left: clamp(1rem, 4vw, 3rem);
+  font-size: clamp(0.85rem, 2vw, 1.05rem); letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-accent);
+}
+
+/* Option bars */
+.menu-list { flex: 1; display: flex; align-items: center; justify-content: flex-end; padding: 2rem 0; }
+.menu-list ul { width: min(620px, 92%); display: grid; gap: clamp(0.5rem, 1.2vw, 0.8rem); }
+.menu-item {
+  --bar: linear-gradient(90deg, transparent, rgb(var(--c-pink-rgb) / 0.45) 18%, rgb(var(--c-primary-rgb) / 0.5) 70%, rgb(var(--c-primary-rgb) / 0.35));
+  position: relative; display: block; text-align: right;
+  padding: clamp(0.45rem, 1.3vw, 0.75rem) clamp(1rem, 4vw, 2.6rem);
+  font-family: var(--font-ui); font-size: clamp(1.3rem, 4.4vw, 2.3rem); line-height: 1.1;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-white);
+  text-shadow: 2px 2px 0 var(--menu-title-ink), -1px -1px 0 var(--menu-title-ink), 1px -1px 0 var(--menu-title-ink), -1px 1px 0 var(--menu-title-ink);
+  background: var(--bar);
+  clip-path: polygon(clamp(14px, 3vw, 34px) 0, 100% 0, 100% 100%, 0 100%);
+  transition: filter 0.15s, padding 0.15s;
+}
+/* Second and later bars start a little further right, like the reference */
+.menu-list li + li .menu-item { margin-left: clamp(1.5rem, 6vw, 4.5rem); }
+.menu-item.is-selected {
+  --bar: linear-gradient(90deg, rgb(var(--c-hot-rgb) / 0.15), var(--c-hot) 14%, var(--c-hot-deep) 55%, rgb(var(--c-hot-rgb) / 0.75));
+  padding-right: clamp(1.4rem, 5vw, 3.2rem);
+}
+/* Bright leading edge on the highlighted bar */
+.menu-item.is-selected::before {
+  content: ""; position: absolute; left: clamp(14px, 3vw, 34px); top: 0; bottom: 0; width: 5px;
+  background: var(--menu-bar-shine); transform: skewX(-24deg); box-shadow: 0 0 12px var(--c-accent);
+  animation: ss-blink 1.4s steps(2) infinite;
+}
+.menu-item:focus-visible { outline: none; filter: brightness(1.15); }
+
+.menu-screen__foot {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;
+  padding: 0 clamp(1rem, 4vw, 3rem) clamp(1rem, 3vw, 1.75rem);
+  font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted);
+}
+.menu-screen__foot p { margin: 0; }
+.menu-screen__desc { color: var(--c-accent); min-height: 1.4em; }
+.menu-screen__copy { display: flex; align-items: center; gap: 0.6rem 1rem; flex-wrap: wrap; }
+.menu-screen__sfx { font-size: 0.7rem; padding: 0.2rem 0.8rem; }
+.menu-screen__sfx[aria-pressed="false"] { background: linear-gradient(90deg, var(--menu-off-lo), var(--menu-off-hi)); color: var(--c-muted); }
+

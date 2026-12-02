@@ -1,0 +1,314 @@
+/* Smoke test, run by tools/smoke-test.js (npm test) inside a temporary copy of
+   index.html in headless Chrome. It drives the site like a visitor would
+   (clicks, hovers, page flips) and writes a JSON report into
+   <pre id="smoke-report">, which the runner reads back.
+
+   What it checks:
+   - no script errors or shelf warnings (e.g. an unknown `source` in content.js)
+   - every local picture named in content.js and js/data/ loads
+   - every floor of the shelf: it opens, shows the right number of tiles, the
+     info bar and floor don't move while hovering, the mouse lands on the tile
+     under it, and pages flip and settle cleanly
+   - the menu and profile screens open
+   Add a check by adding a step to `run` below. */
+(() => {
+  const report = { checks: [], log: window.__smoke.log };
+  const check = (name, ok, detail = "") => report.checks.push({ name, ok: !!ok, detail: ok ? "" : String(detail) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (s) => document.querySelector(s);
+  const layer = () => $("#shelfStack .is-current");
+  const tiles = () => [...layer().querySelectorAll(":scope > .shelf-tile")];
+  const hover = (t) => t.querySelector(".shelf-tile__hit").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  const STEP = 1300; // longer than a floor change or page turn
+
+  // Every local picture in the content: tile art, kit pictures, generated textures
+  const pictures = () => {
+    const seen = new Set();
+    const walk = (n) => {
+      if (n.image && !/^https?:/.test(n.image)) seen.add(n.image);
+      (n.children || []).forEach(walk);
+      (n.entries || []).forEach(walk);
+    };
+    App.model.root.children.forEach(walk);
+    return [...seen];
+  };
+  const loads = (src) => new Promise((r) => {
+    const img = new Image();
+    img.onload = () => r(true);
+    img.onerror = () => r(false);
+    img.src = src;
+  });
+
+  // Every floor below 1F, as the list of tile indexes that leads to it
+  const floorPaths = () => {
+    const out = [];
+    const walk = (n, path) => (n.children || []).forEach((c, i) => {
+      out.push([...path, i]);
+      walk(c, [...path, i]);
+    });
+    walk(App.model.root, []);
+    return out;
+  };
+
+  const checkFloor = async (name, expected) => {
+    const ts = tiles();
+    check(`${name}: shows ${expected} tiles`, ts.length === expected, `found ${ts.length}`);
+    // Hovering each tile selects it, and nothing around the floor moves
+    const barHeights = new Set();
+    const floorTops = new Set();
+    let wrongPick = null;
+    let missed = null;
+    for (const t of ts) {
+      hover(t);
+      await sleep(20);
+      if (!t.classList.contains("is-selected") && !wrongPick) wrongPick = t.dataset.i;
+      barHeights.add($("#shelf .select-screen__info").offsetHeight);
+      floorTops.add(Math.round(layer().getBoundingClientRect().top));
+      // The mouse lands on this tile at the centre of its flat hit square
+      const r = t.querySelector(".shelf-tile__hit").getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const under = hit?.closest(".shelf-tile");
+      if (under !== t && !missed) {
+        const what = under ? `tile ${under.dataset.i}` : hit ? `${hit.tagName.toLowerCase()}${hit.id ? "#" + hit.id : ""}.${[...hit.classList].join(".")}` : "nothing";
+        missed = `${t.dataset.i} at ${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)} (got ${what})`;
+      }
+    }
+    check(`${name}: hovering selects each tile`, !wrongPick, `tile ${wrongPick} didn't select`);
+    check(`${name}: info bar keeps its height`, barHeights.size <= 1, [...barHeights].join(" / "));
+    check(`${name}: floor stays put while hovering`, floorTops.size <= 1, [...floorTops].join(" / "));
+    check(`${name}: mouse hits the tile under it`, !missed, `tile ${missed}`);
+  };
+
+  const checkPaging = async (name) => {
+    const pager = $("#shelfPager");
+    if (pager.hidden) return;
+    const pageText = () => $("#shelfPage").textContent;
+    const pages = +pageText().split("/")[1];
+    const settled = () => {
+      const el = layer();
+      const belts = el.querySelectorAll(":scope > .shelf-belt").length;
+      const hidden = getComputedStyle(tiles()[0]).visibility !== "visible";
+      return belts === 2 && !el.classList.contains("is-belting") && !hidden;
+    };
+    $("#shelfNext").click();
+    await sleep(STEP);
+    check(`${name}: next page`, pageText() === `Page 2/${pages}`, pageText());
+    check(`${name}: page turn settles`, settled(), "conveyor copies left behind or tiles still hidden");
+    $("#shelfPrev").click();
+    await sleep(STEP);
+    check(`${name}: previous page`, pageText() === `Page 1/${pages}`, pageText());
+    check(`${name}: page turn back settles`, settled(), "conveyor copies left behind or tiles still hidden");
+  };
+
+  // On the first entries floor that has links: click to lock, hover elsewhere,
+  // the link button, clicking again / Esc to unlock
+  const checkLocking = async () => {
+    const path = floorPaths().find((p) => {
+      const n = p.reduce((x, i) => x.children[i], App.model.root);
+      return !n.children && (n.entries || []).slice(0, 2).every((e) => e.url);
+    });
+    if (!path) return;
+    for (const i of path) {
+      tiles()[i].click();
+      await sleep(STEP);
+    }
+    const name = `B${path.length} ${$("#shelfMode").textContent}`;
+    const sel = () => layer().querySelector(":scope > .shelf-tile.is-selected")?.dataset.i;
+    const locked = () => layer().classList.contains("is-locked");
+    const link = $("#shelfLink");
+    const bar = () => $("#shelf .select-screen__info").offsetHeight;
+    const barBefore = bar();
+
+    tiles()[1].click();
+    check(`${name}: clicking an entry locks it`, locked() && sel() === "1", `locked ${locked()}, selected ${sel()}`);
+    check(`${name}: and doesn't leave the page`, location.hash === "#shelf", location.hash);
+    hover(tiles()[3]);
+    check(`${name}: hovering another tile keeps the lock`, sel() === "1", `selected ${sel()}`);
+    const entry = (n) => n.entries[1];
+    const want = entry(path.reduce((x, i) => x.children[i], App.model.root)).url;
+    check(`${name}: link button points at the entry's page`, link.getAttribute("href") === want && !link.classList.contains("is-none") && link.target === "_blank", `${link.getAttribute("href")} vs ${want}`);
+    check(`${name}: info bar keeps its height with the link`, bar() === barBefore, `${barBefore} -> ${bar()}`);
+    tiles()[1].click();
+    check(`${name}: clicking it again unlocks`, !locked());
+    tiles()[2].click();
+    tiles()[4].click();
+    check(`${name}: clicking another entry moves the lock`, locked() && sel() === "4", `locked ${locked()}, selected ${sel()}`);
+    tiles()[4].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    check(`${name}: Esc unlocks first`, !locked() && $("#shelfFloor").textContent === `B${path.length}`, `locked ${locked()}, floor ${$("#shelfFloor").textContent}`);
+    for (let k = 0; k < path.length; k++) {
+      $("#shelfBack").click();
+      await sleep(STEP);
+    }
+    // 1F's categories have no link: the button keeps its space, invisibly
+    hover(tiles()[1]);
+    check("1F: no link, no button", link.classList.contains("is-none") && !link.hasAttribute("href") && link.tabIndex === -1);
+  };
+
+  // The full-screen gallery. Opened directly with photos made from the site's own
+  // textures, so it's tested even before any real gallery exists; then, if an
+  // entry has one, through its GALLERY button.
+  const checkGallery = async () => {
+    const g = $("#gallery");
+    const cur = () => g.querySelector(".gallery__frame.is-current")?.dataset.i;
+    const key = (k) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    const pics = pictures().slice(0, 5);
+    if (pics.length < 3) return;
+    App.gallery.open({ title: "Test", photos: pics.map((p, i) => ({ tex: p, src: p, caption: `Caption ${i + 1}` })) });
+    await sleep(100);
+    check("gallery: opens full screen", !g.hidden && g.getBoundingClientRect().width >= innerWidth - 1, `hidden ${g.hidden}`);
+    check("gallery: one frame per photo, the first in focus", g.querySelectorAll(".gallery__frame").length === pics.length && cur() === "0", `focus ${cur()}`);
+    check("gallery: the page behind is out of reach", $("#main").inert === true);
+    $("#galleryNext").click();
+    await sleep(700);
+    check("gallery: next photo", cur() === "1" && $("#galleryCount").textContent === `PHOTO 2 / ${pics.length}`, $("#galleryCount").textContent);
+    check("gallery: caption follows", $("#galleryCaption").textContent === "Caption 2", $("#galleryCaption").textContent);
+    key("ArrowLeft");
+    key("ArrowLeft");
+    await sleep(700);
+    check("gallery: arrow keys turn it, wrapping round", cur() === String(pics.length - 1), `focus ${cur()}`);
+    g.querySelector(`.gallery__thumb[data-i="2"]`).click();
+    await sleep(700);
+    check("gallery: a thumbnail jumps to its photo", cur() === "2", `focus ${cur()}`);
+    const sides = [...g.querySelectorAll(".gallery__frame")].filter((f) => Math.abs(+f.dataset.o) === 1).length;
+    check("gallery: a neighbour on each side", sides === 2, `${sides} side frames`);
+    key("Escape");
+    await sleep(150);
+    check("gallery: closing plays the static wipe first", !g.hidden && g.classList.contains("is-leaving"));
+    await sleep(800); // the static wipe
+    check("gallery: Esc closes it, and the page is usable again", g.hidden && $("#main").inert === false && location.hash === "#shelf", `hidden ${g.hidden}, hash ${location.hash}`);
+
+    // A real gallery, if any entry has one: badge on its tile, button in the info bar
+    const path = floorPaths().find((p) => {
+      const n = p.reduce((x, i) => x.children[i], App.model.root);
+      return !n.children && (n.entries || []).some((e) => e.gallery?.length > 1);
+    });
+    if (!path) return;
+    for (const i of path) {
+      tiles()[i].click();
+      await sleep(STEP);
+    }
+    const node = path.reduce((x, i) => x.children[i], App.model.root);
+    const i = node.entries.findIndex((e) => e.gallery?.length > 1);
+    // Search for it, so it's the first tile whatever page it's on
+    const search = $("#shelfSearch");
+    search.value = node.entries[i].title;
+    search.dispatchEvent(new Event("input"));
+    await sleep(100);
+    const tile = tiles().find((t) => t.getAttribute("aria-label").startsWith(node.entries[i].title));
+    if (!tile) return check(`${node.title}: entry with a gallery found by search`, false, node.entries[i].title);
+    check(`${node.title}: tile with a gallery has the photo badge`, !!tile.querySelector(".shelf-tile__photos"));
+    tile.click();
+    check(`${node.title}: GALLERY button in the info bar`, !$("#shelfGallery").classList.contains("is-none"));
+    $("#shelfGallery").click();
+    await sleep(100);
+    check(`${node.title}: GALLERY opens its photos`, !g.hidden && g.querySelectorAll(".gallery__frame").length === node.entries[i].gallery.length);
+    $("#galleryClose").click();
+    await sleep(800); // the static wipe
+    check(`${node.title}: closing returns to the locked tile`, g.hidden && layer().classList.contains("is-locked") && document.activeElement === tile, `focus on ${document.activeElement?.className}`);
+    for (let k = 0; k < path.length; k++) {
+      $("#shelfBack").click();
+      await sleep(STEP);
+    }
+  };
+  const pageSize = () => parseInt(getComputedStyle($("#shelfStack")).getPropertyValue("--cols"), 10) * 2;
+
+  // Themes: a test theme (tests/fixtures) recolours the accent, changes a
+  // timing and swaps css/menu.css for its own; switching back restores all of it
+  const checkThemes = async () => {
+    const before = App.theme.current.id;
+    const accentOf = () => getComputedStyle($(".select-screen__hint kbd")).color; // amber (--c-accent);
+    const menuLink = () => document.querySelector('link[data-part="menu"]').getAttribute("href");
+    const original = { accent: accentOf(), turn: App.theme.ms("--t-page-turn"), menu: menuLink() };
+    check("themes: the default theme is on", before === window.THEMES.default && document.documentElement.dataset.theme === before, before);
+    check("themes: no theme button with only one theme", $("#themeToggle").hidden === (App.theme.list().length < 2));
+    App.theme.register({ id: "smoke", name: "Smoke", css: "tests/fixtures/theme-smoke.css", parts: { menu: "tests/fixtures/theme-smoke-menu.css" }, assets: {} });
+    check("themes: the theme button shows once there are two", !$("#themeToggle").hidden);
+    let changed = false;
+    addEventListener("themechange", () => (changed = true), { once: true });
+    App.theme.set("smoke");
+    await sleep(600); // the stylesheets load
+    check("themes: switching fires themechange and marks <html>", changed && document.documentElement.dataset.theme === "smoke");
+    check("themes: the theme's colours apply", accentOf() === "rgb(0, 255, 0)", accentOf());
+    check("themes: the theme's timings apply", App.theme.ms("--t-page-turn") === 123, App.theme.ms("--t-page-turn"));
+    check("themes: a theme can replace a whole stylesheet", menuLink() === "tests/fixtures/theme-smoke-menu.css" && getComputedStyle($(".menu-screen__title")).outlineColor === "rgb(1, 2, 3)", menuLink());
+    check("themes: assets it leaves out come from the default theme", App.theme.asset("bgm.menu") === window.THEMES.list[0].assets.bgm.menu);
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    check("themes: the choice is remembered", saved === "smoke", saved);
+    App.theme.set(before);
+    await sleep(600);
+    check("themes: switching back restores the look", accentOf() === original.accent && App.theme.ms("--t-page-turn") === original.turn && menuLink() === original.menu, `${accentOf()} ${menuLink()}`);
+    const list = window.THEMES.list;
+    list.splice(list.findIndex((t) => t.id === "smoke"), 1);
+    try { localStorage.removeItem("theme"); } catch (e) {}
+  };
+
+  const run = async () => {
+    // Headless Chrome doesn't advance CSS transitions reliably, so positions would
+    // be measured mid-move. Turn them off; the page conveyor uses the Web
+    // Animations API, so its turns are still tested.
+    const still = document.createElement("style");
+    still.textContent = "*, *::before, *::after { transition: none !important; }";
+    document.head.append(still);
+
+    // Pictures
+    const pics = pictures();
+    const broken = [];
+    for (const p of pics) if (!(await loads(p))) broken.push(p);
+    check(`all ${pics.length} local pictures load`, !broken.length, broken.join(", "));
+
+    // Shelf: 1F, then every floor below it
+    location.hash = "#shelf";
+    await sleep(4500); // the menu's exit plus the warp entrance (about 3.3s)
+    check("shelf screen opens", !$("#shelf").hidden);
+    const pageSize = parseInt(getComputedStyle($("#shelfStack")).getPropertyValue("--cols"), 10) * 2;
+    await checkFloor("1F", App.model.root.children.length);
+    for (const path of floorPaths()) {
+      // Walk down from 1F, clicking the tile for each step
+      let node = App.model.root;
+      for (const i of path) {
+        node = node.children[i];
+        tiles()[i].click();
+        await sleep(STEP);
+      }
+      const name = `B${path.length} ${node.short || node.title}`;
+      check(`${name}: opens`, $("#shelfFloor").textContent === `B${path.length}`, $("#shelfFloor").textContent);
+      await checkFloor(name, node.children ? node.children.length : pageSize);
+      if (!node.children) await checkPaging(name);
+      for (let k = 0; k < path.length; k++) {
+        $("#shelfBack").click();
+        await sleep(STEP);
+      }
+      check(`${name}: back to 1F`, $("#shelfFloor").textContent === "1F", $("#shelfFloor").textContent);
+    }
+
+    // Clicking an entry locks it, and its page opens from the link button
+    await checkLocking();
+
+    // The photo gallery
+    await checkGallery();
+
+    // Theme switching
+    await checkThemes();
+
+    // The other screens
+    location.hash = "#about";
+    await sleep(STEP * 2);
+    check("profile screen opens", !$("#about").hidden);
+    location.hash = "#menu";
+    await sleep(STEP * 2);
+    check("menu screen opens", !$("#menu").hidden);
+
+    // Anything logged along the way (script errors, shelf warnings)
+    check("no script errors or warnings", !report.log.length, report.log.join(" | "));
+  };
+
+  run()
+    .catch((e) => check("smoke test finished", false, e.stack || e))
+    .finally(() => {
+      const out = document.createElement("pre");
+      out.id = "smoke-report";
+      out.textContent = JSON.stringify(report);
+      document.body.append(out);
+    });
+})();

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev Console</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Russo+One&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="dev.css" />
+  </head>
+  <body>
+    <!-- The Dev Console: for me only. It talks to tools/dev-server.js (npm run dev),
+         which edits the lists, saves pictures and runs the import scripts. Served
+         any other way (a static host, npm start) it just says the server is off. -->
+    <header class="dev-head">
+      <div>
+        <h1 class="dev-title">Dev Console</h1>
+        <p class="dev-status" id="status" aria-live="polite">Connecting to the dev server…</p>
+      </div>
+      <a class="dev-btn" href="/" target="_blank" rel="noopener">Open the site ↗</a>
+    </header>
+
+    <div class="dev-offline" id="offline" hidden>
+      <h2>The dev server isn't running</h2>
+      <p>Start it from the site folder, then reload this page:</p>
+      <pre>npm run dev</pre>
+      <p>It opens at <code>http://localhost:3001/dev/</code> and only works on this computer.</p>
+    </div>
+
+    <div id="app" hidden>
+      <nav class="dev-tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tabbtn-lists" aria-controls="tab-lists" aria-selected="true">Lists</button>
+        <button type="button" role="tab" id="tabbtn-pictures" aria-controls="tab-pictures" aria-selected="false" tabindex="-1">Pictures</button>
+        <button type="button" role="tab" id="tabbtn-run" aria-controls="tab-run" aria-selected="false" tabindex="-1">Run</button>
+      </nav>
+
+      <!-- LISTS: the hand-written text files -->
+      <section class="dev-panel" id="tab-lists" role="tabpanel" aria-labelledby="tabbtn-lists">
+        <div class="dev-picker" id="listPicker" role="group" aria-label="List"></div>
+        <form class="dev-form" id="lineForm" autocomplete="off">
+          <h2 class="dev-h2">Add a line</h2>
+          <div class="dev-fields" id="lineFields"></div>
+          <div class="dev-row">
+            <button type="submit" class="dev-btn dev-btn--accent">Add to the list</button>
+            <span class="dev-hint" id="lineHint"></span>
+          </div>
+        </form>
+        <label class="dev-h2" for="listText" id="listLabel">List</label>
+        <textarea class="dev-editor" id="listText" spellcheck="false" wrap="off"></textarea>
+        <div class="dev-row">
+          <button type="button" class="dev-btn" id="saveList">Save</button>
+          <button type="button" class="dev-btn dev-btn--accent" id="saveImport">Save &amp; import</button>
+          <span class="dev-hint" id="listState"></span>
+        </div>
+      </section>
+
+      <!-- PICTURES: every entry of a list and its picture / gallery -->
+      <section class="dev-panel" id="tab-pictures" role="tabpanel" aria-labelledby="tabbtn-pictures" hidden>
+        <div class="dev-picker" id="picPicker" role="group" aria-label="List"></div>
+        <div class="dev-toolbar">
+          <input class="dev-input" type="search" id="picSearch" placeholder="Search titles…" aria-label="Search titles" />
+          <label class="dev-check"><input type="checkbox" id="picMissing" /> Only entries without a picture</label>
+          <label class="dev-check"><input type="checkbox" id="picAuto" checked /> Import after each change</label>
+          <button type="button" class="dev-btn" id="picImport">Import now</button>
+          <span class="dev-hint" id="picCount"></span>
+        </div>
+        <p class="dev-hint">Drop an image on an entry to make it its picture<span id="picGalleryHint">, or several to add them to its gallery</span>. Pictures are saved in <code id="picFolder"></code>, named after the entry.</p>
+        <div class="dev-grid" id="picGrid"></div>
+        <button type="button" class="dev-btn dev-more" id="picMore" hidden>Show more</button>
+      </section>
+
+      <!-- RUN: the import scripts and the tests -->
+      <section class="dev-panel" id="tab-run" role="tabpanel" aria-labelledby="tabbtn-run" hidden>
+        <div class="dev-tasks" id="taskList"></div>
+      </section>
+
+      <section class="dev-console" aria-label="Output">
+        <div class="dev-row">
+          <h2 class="dev-h2">Output</h2>
+          <button type="button" class="dev-btn dev-btn--small" id="clearOut">Clear</button>
+        </div>
+        <pre class="dev-out" id="out" aria-live="polite"></pre>
+      </section>
+    </div>
+
+    <script src="dev.js"></script>
+  </body>
+</html>

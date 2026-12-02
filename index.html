@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Me</title>
+    <meta name="description" content="Personal about me website." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Russo+One&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Styles by feature. The order matters (later files build on earlier ones).
+         They use only the theme's tokens; data-part names each one so a theme
+         can swap a whole file for its own (themes/themes.js). -->
+    <link rel="stylesheet" href="css/base.css" data-part="base" />
+    <link rel="stylesheet" href="css/frame.css" data-part="frame" />
+    <link rel="stylesheet" href="css/shelf-floor.css" data-part="shelf-floor" />
+    <link rel="stylesheet" href="css/shelf-tiles.css" data-part="shelf-tiles" />
+    <link rel="stylesheet" href="css/shelf-info.css" data-part="shelf-info" />
+    <link rel="stylesheet" href="css/menu.css" data-part="menu" />
+    <link rel="stylesheet" href="css/about.css" data-part="about" />
+    <link rel="stylesheet" href="css/transitions.css" data-part="transitions" />
+    <link rel="stylesheet" href="css/gallery.css" data-part="gallery" />
+    <!-- The active theme: its tokens and any restyling of its own (after the parts
+         so it wins; themes/themes.js points it at the saved theme). motion.css,
+         the reduced-motion switch, stays last. -->
+    <link rel="stylesheet" href="themes/ps1-gundam/theme.css" id="themeCss" />
+    <link rel="stylesheet" href="css/motion.css" />
+    <script src="themes/themes.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- The site is three game screens. Only one shows at a time; the address
+         (#menu, #about, #shelf) says which, so links and the back button work. -->
+    <main id="main">
+      <!-- MAIN MENU -->
+      <section class="select-screen screen menu-screen" id="menu" aria-labelledby="menuTitle">
+        <div class="select-screen__lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="screen-art" aria-hidden="true">
+          <img class="ps1-tex" src="assets/shelf/models.png" alt="" draggable="false" data-theme-art="menu" />
+        </div>
+        <header class="menu-screen__bar">
+          <h1 class="select-screen__title menu-screen__title" id="menuTitle" tabindex="-1">All about me</h1>
+          <p class="select-screen__hint menu-screen__hint" aria-hidden="true"><kbd>↵</kbd>:OK</p>
+        </header>
+        <p class="menu-screen__player"><span class="select-screen__floor">1P</span><span id="playerName"></span></p>
+        <nav class="menu-list" aria-label="Main menu">
+          <ul id="menuList">
+            <li><a class="menu-item" href="#about" data-desc="Who I am, in one screen">About</a></li>
+            <li><a class="menu-item" href="#shelf" data-desc="Anime, manga, movies, model kits and more">Shelf</a></li>
+          </ul>
+        </nav>
+        <footer class="menu-screen__foot">
+          <p class="menu-screen__desc" id="menuDesc" aria-hidden="true"></p>
+          <p class="menu-screen__copy">
+            <button type="button" class="ss-btn menu-screen__sfx" id="bgmToggle" aria-pressed="true">BGM: On</button>
+            <button type="button" class="ss-btn menu-screen__sfx" id="sfxToggle" aria-pressed="true">SFX: On</button>
+            <!-- Shown once there is more than one theme (js/app/theme.js) -->
+            <button type="button" class="ss-btn menu-screen__sfx" id="themeToggle" hidden>Theme</button>
+            © <span id="year"></span> <span id="footerName"></span>
+          </p>
+        </footer>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="select-screen screen about-screen" id="about" aria-labelledby="aboutTitle" hidden>
+        <div class="select-screen__lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <!-- Same key art as the menu, so the background carries over when this screen opens -->
+        <div class="screen-art" aria-hidden="true">
+          <img class="ps1-tex" src="assets/shelf/models.png" alt="" draggable="false" data-theme-art="about" />
+        </div>
+        <header class="select-screen__head">
+          <div>
+            <h2 class="select-screen__title" id="aboutTitle" tabindex="-1">Profile</h2>
+            <p class="select-screen__mode"><span class="select-screen__floor" aria-hidden="true">1P</span><span id="aboutName"></span></p>
+          </div>
+          <div class="select-screen__controls">
+            <p class="select-screen__hint" aria-hidden="true"><kbd class="is-key">Esc</kbd>:MENU</p>
+            <div class="select-screen__nav"><a class="ss-btn" href="#menu">◀ Menu</a></div>
+          </div>
+        </header>
+        <div class="about-screen__body">
+          <div class="about-screen__card">
+            <div class="select-screen__portrait about-screen__portrait" id="avatar"></div>
+            <dl class="about-screen__stats" id="facts"></dl>
+            <ul class="about-screen__links" id="aboutLinks"></ul>
+          </div>
+          <div class="about-screen__text">
+            <p class="about-screen__tagline" id="tagline"></p>
+            <div id="aboutText"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHELF -->
+      <section class="select-screen screen" id="shelf" aria-labelledby="shelfTitle" hidden>
+        <div class="select-screen__lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <!-- Black "warp" with streaks, shown while the shelf opens from the menu (streaks added by js/app/router.js) -->
+        <div class="screen-warp" aria-hidden="true"></div>
+        <header class="select-screen__head">
+          <div>
+            <h2 class="select-screen__title" id="shelfTitle" tabindex="-1">Shelf Select</h2>
+            <p class="select-screen__mode"><span class="select-screen__floor" id="shelfFloor" aria-hidden="true">1F</span><span id="shelfMode">Collection</span></p>
+          </div>
+          <div class="select-screen__controls">
+            <p class="select-screen__hint" id="shelfHint" aria-hidden="true"></p>
+            <div class="select-screen__nav">
+              <a class="ss-btn" href="#menu" id="shelfMenu">◀ Menu</a>
+              <button type="button" class="ss-btn" id="shelfBack" hidden>◀ Back</button>
+              <span class="select-screen__pager" id="shelfPager" hidden>
+                <button type="button" class="ss-btn" id="shelfPrev" aria-label="Previous page">◀</button>
+                <span id="shelfPage"></span>
+                <button type="button" class="ss-btn" id="shelfNext" aria-label="Next page">▶</button>
+              </span>
+            </div>
+          </div>
+        </header>
+        <div class="select-screen__tools" id="shelfTools" role="search" hidden>
+          <input class="ss-input" type="search" id="shelfSearch" placeholder="Search titles…" aria-label="Search titles" autocomplete="off" spellcheck="false" />
+          <label class="ss-field">
+            <span>Sort</span>
+            <select class="ss-input" id="shelfSort">
+              <option value="status">My status</option>
+              <option value="score-desc">Score: high → low</option>
+              <option value="score-asc">Score: low → high</option>
+              <option value="title">Title: A → Z</option>
+            </select>
+          </label>
+          <label class="ss-field" id="shelfFilterWrap">
+            <span>Status</span>
+            <select class="ss-input" id="shelfFilter"></select>
+          </label>
+          <span class="select-screen__count" id="shelfCount" aria-live="polite"></span>
+        </div>
+        <div class="select-screen__stage">
+          <!-- Light bands alongside the floor, in the same 3D space (purely decorative) -->
+          <div class="shelf-stack shelf-rails" aria-hidden="true"></div>
+          <div class="shelf-stack shelf-ghost" id="shelfGhost" aria-hidden="true"></div>
+          <div class="shelf-stack" id="shelfStack">
+            <div class="shelf-grid shelf-layer shelf-layer--top is-current" id="shelfGrid" role="group" aria-label="Shelf categories"></div>
+            <!-- Lower floors are added by js/app/shelf/screen.js -->
+          </div>
+        </div>
+        <footer class="select-screen__info" aria-live="polite">
+          <div class="select-screen__portrait" id="shelfPortrait" aria-hidden="true"></div>
+          <div class="select-screen__plate">
+            <p class="select-screen__name" id="shelfName"></p>
+            <p class="select-screen__desc" id="shelfDesc"></p>
+          </div>
+          <div class="select-screen__side">
+            <!-- The entry's page (MyAnimeList, Letterboxd...), filled in by js/app/shelf/screen.js -->
+            <div class="select-screen__actions">
+              <!-- Opens the entry's photo gallery (js/app/gallery.js); hidden when it has none -->
+              <button type="button" class="ss-btn select-screen__gallery" id="shelfGallery"></button>
+              <a class="ss-btn select-screen__link" id="shelfLink" target="_blank" rel="noopener"></a>
+            </div>
+            <p class="select-screen__status" id="shelfStatus"></p>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <!-- PHOTO GALLERY: full screen over everything, like the stage select in the
+         reference game. Frames and thumbnails are added by js/app/gallery.js. -->
+    <section class="select-screen gallery" id="gallery" role="dialog" aria-modal="true" aria-labelledby="galleryTitle" hidden>
+      <div class="select-screen__lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <header class="select-screen__head">
+        <div>
+          <h2 class="select-screen__title" id="galleryTitle" tabindex="-1">Gallery</h2>
+          <p class="select-screen__mode"><span class="select-screen__floor" aria-hidden="true">PHOTO</span><span id="galleryName"></span></p>
+        </div>
+        <div class="select-screen__controls">
+          <p class="select-screen__hint" aria-hidden="true"><kbd>&#9664;&#9654;</kbd>:PHOTO <span class="select-screen__hint-move"><kbd>Esc</kbd>:BACK</span></p>
+          <div class="select-screen__nav"><button type="button" class="ss-btn" id="galleryClose">&#9664; Back</button></div>
+        </div>
+      </header>
+      <div class="gallery__stage" id="galleryStage"></div>
+      <div class="gallery__bar">
+        <button type="button" class="ss-btn gallery__step" id="galleryPrev" aria-label="Previous photo">&#9664;</button>
+        <p class="gallery__caption" id="galleryCaption" aria-live="polite"></p>
+        <span class="gallery__count" id="galleryCount"></span>
+        <button type="button" class="ss-btn gallery__step" id="galleryNext" aria-label="Next photo">&#9654;</button>
+      </div>
+      <div class="gallery__thumbs" id="galleryThumbs" role="group" aria-label="All photos"></div>
+    </section>
+
+    <!-- Generated lists (tools/*-import.ps1), each registered by name in SHELF_DATA -->
+    <script src="js/data/anilist.js"></script>
+    <script src="js/data/letterboxd.js"></script>
+    <script src="js/data/models.js"></script>
+    <script src="js/data/manga-shelf.js"></script>
+    <script src="js/data/games.js"></script>
+    <script src="js/data/events.js"></script>
+    <!-- Everything you edit by hand -->
+    <script src="js/content.js"></script>
+    <!-- The site itself, in dependency order (see the top of js/app/core.js) -->
+    <script src="js/app/core.js"></script>
+    <script src="js/app/theme.js"></script>
+    <script src="js/app/audio.js"></script>
+    <script src="js/app/profile.js"></script>
+    <script src="js/app/menu.js"></script>
+    <script src="js/app/gallery.js"></script>
+    <script src="js/app/shelf/model.js"></script>
+    <script src="js/app/shelf/tiles.js"></script>
+    <script src="js/app/shelf/conveyor.js"></script>
+    <script src="js/app/shelf/screen.js"></script>
+    <script src="js/app/router.js"></script>
+  </body>
+</html>

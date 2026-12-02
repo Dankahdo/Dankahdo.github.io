@@ -1,0 +1,6 @@
+/* Test theme for tests/smoke.js: a recolour and a timing change. */
+:root {
+  --c-accent: #00ff00;
+  --c-accent-rgb: 0 255 0;
+  --t-page-turn: 123ms;
+}

@@ -1,0 +1,20 @@
+# Never commit or publish (see tools/package-site.js for what IS published)
+
+# Account exports, lookup caches and hand-written lists
+MISC/
+
+# Original pictures (the site uses the textures made from them)
+assets/shelf/source/
+
+# The packaged site (made by npm run package)
+dist/
+
+# Temporary pages the test tools make and delete
+_*.html
+
+# Personal notes
+to do list.txt
+
+# Tooling
+node_modules/
+.claude/settings.local.json

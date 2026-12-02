@@ -1,0 +1,54 @@
+/* base.css: design tokens, page basics and the screen switcher.
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones. */
+
+/* The design tokens (colours, fonts, effects, timings) come from the active
+   theme: themes/<id>/theme.css, chosen by themes/themes.js. */
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--c-text);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgb(var(--c-primary-rgb) / 0.14), transparent 70%),
+    var(--c-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+p { margin: 0 0 1rem; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.skip-link {
+  position: absolute; left: -999px; top: 0.5rem;
+  background: var(--c-hot); color: var(--c-ink); padding: 0.5rem 1rem; z-index: 100;
+}
+.skip-link:focus { left: 0.5rem; }
+
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; }
+
+/* ---------- Screens ----------
+   Each screen fills the window like a game screen. Only one is shown at a time. */
+.screen {
+  width: min(1200px, 100% - 2rem); margin: 1rem auto;
+  min-height: calc(100svh - 2rem);
+  display: flex; flex-direction: column;
+}
+.screen[hidden] { display: none; }
+/* Brief fade-in when a screen opens, like a PS1 screen transition */
+.screen.is-entering { animation: ss-screen-in 0.35s steps(5) both; }
+@keyframes ss-screen-in { from { opacity: 0; filter: brightness(2.2) saturate(0.4); } }
+/* The shelf's 3D stage takes whatever height is left over */
+#shelf .select-screen__stage { flex: 1; align-content: center; }
+

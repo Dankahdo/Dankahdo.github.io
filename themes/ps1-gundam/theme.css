@@ -1,0 +1,140 @@
+/* ============================================================
+   THEME: PS1 Gundam (the original look)
+   A PS1-era Gundam game UI after Gundam Battle Assault 2: dark purple screens,
+   orange/amber frames, chunky pixel textures, scanlines.
+
+   How themes work (see themes/themes.js):
+   - css/*.css draw every screen using ONLY the tokens below, so a theme that
+     redefines them recolours / re-fonts the whole site.
+   - This file loads after css/*.css, so a theme can also restyle any component
+     outright here (any selector, any property, its own animations).
+   - A theme can go further and replace a whole css/ file with its own (the
+     manifest's "parts"), e.g. a completely different tile or menu design.
+   A new theme: copy this folder, change what you like, add it to themes.js.
+   ============================================================ */
+
+/* The title font */
+/* "Mechsuit" by Fredric Harbin (free for personal use): behance.net/gallery/22656375/Mechsuit-Typefont */
+@font-face {
+  font-family: "Mechsuit";
+  src: url("../../assets/fonts/Mechsuit.otf") format("opentype");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- Type ---------- */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* paragraphs, notes */
+  --font-head: "Russo One", var(--font-body);                             /* h1-h3 */
+  --font-ui: "Russo One", var(--font-head);                               /* buttons, labels, tiles */
+  --font-title: "Mechsuit", var(--font-ui);                               /* the big screen titles */
+
+  /* ---------- Shape and effects ---------- */
+  --radius: 14px;
+  --shadow: 0 10px 40px rgb(var(--c-ink-rgb) / 0.6);
+  --tex-rendering: pixelated; /* PS1 textures: chunky pixels. "auto" = smooth */
+
+  /* ---------- Palette ----------
+     Colours used with transparency also come as "r g b" (-rgb), used as
+     rgb(var(--c-accent-rgb) / 0.5). Keep each pair the same colour. */
+  --c-page: #040308;          /* behind the screens */
+  --c-bg: #07060c;            --c-bg-rgb: 7 6 12;            /* the screens */
+  --c-text: #f4f1ff;
+  --c-text-soft: #e6e1f7;     /* profile paragraphs */
+  --c-muted: #a9a3c2;         --c-muted-rgb: 169 163 194;
+  --c-ink: #000;              --c-ink-rgb: 0 0 0;            /* shadows, outlines */
+  --c-white: #fff;            --c-white-rgb: 255 255 255;    /* highlights */
+
+  --c-accent: #ffc457;        --c-accent-rgb: 255 196 87;    /* amber: selection, highlights, values */
+  --c-accent-pale: #fff3c4;
+  --c-accent-ink: #5a2a00;
+  --c-on-accent: #2a1200;     /* text on amber */
+  --c-hot: #ff8a1f;           --c-hot-rgb: 255 138 31;       /* orange: frames, rules, accents */
+  --c-hot-deep: #e2601a;      --c-hot-deep-rgb: 226 96 26;
+  --c-on-hot: #1a0a00;        /* text on orange */
+  --c-ember: #b4501c;         /* dark orange in gradients */
+  --c-bronze: #c0601e;
+  --c-bronze-deep: #8a4214;
+  --c-gold-deep: #d98a1f;
+
+  --c-primary: #7b3cff;       --c-primary-rgb: 123 60 255;   /* purple: lines, glows */
+  --c-primary-glow: #9a4dff;  --c-primary-glow-rgb: 154 77 255;
+  --c-primary-light: #c9a6ff;
+  --c-primary-pale: #d9c2ff;
+  --c-primary-deep: #3d1a8c;  --c-primary-deep-rgb: 61 26 140; /* hard drop shadows */
+
+  --c-info: #2d6bff;          --c-info-rgb: 45 107 255;      /* blue: name plates, buttons */
+  --c-info-deep: #1a3fae;     --c-info-deep-rgb: 26 63 174;
+  --c-info-pale: #a9c4ff;
+  --c-info-ink: #0a1a4a;
+
+  --c-pink: #d63384;          --c-pink-rgb: 214 51 132;      /* floor chip, menu title */
+
+  --c-frame: #b4561a;         --c-frame-rgb: 180 86 26;      /* tile and card frames */
+  --c-frame-ink: #3a1a05;     /* inner frame line */
+  --c-frame-edge: #2b1a0c;    /* the screen's border */
+
+  --c-panel: #10101c;         /* tile faces, inputs, thumbnails */
+  --c-key: #0c0c14;           /* key caps in the hints */
+  --c-well-hi: #2a2a48;       /* picture wells: lit centre */
+  --c-well-mid: #1a1a2e;
+  --c-well-lo: #0b0b14;
+  --c-line: #4b3a73;          /* quiet borders */
+  --c-shade-rgb: 10 8 20;     /* see-through dark badges */
+  --c-void-rgb: 10 10 20;     /* empty slots */
+
+  --c-hud: #8ff4ff;           --c-hud-rgb: 143 244 255;      /* cyan HUD: gallery gauge, scan bar */
+  --c-hud-core: #0b1a24;
+  --c-hud-core-edge: #05070c;
+
+  /* ---------- Components ---------- */
+  --c-title-fade: #ffd9a0;    /* screen titles fade to this at the bottom */
+  --c-score-ink: #2a0800;     /* outline of the big score numbers */
+
+  /* Main menu */
+  --menu-title-mid: #ffd0e6;
+  --menu-title-warm: #ff9a3c;
+  --menu-title-ink: #1a0838;
+  --menu-bar-shine: #ffe0b0;
+  --menu-off-lo: #2a2840;     /* a switched-off sound button */
+  --menu-off-hi: #3a3858;
+  --menu-band-rgb: 60 20 140;
+  --menu-band-dark-rgb: 20 8 50;
+
+  /* Shelf tiles */
+  --tile-tint-2: #e0344a;     /* the glow behind tile art, cycling per tile (1 = --c-info, 4 = --c-primary-glow) */
+  --tile-tint-3: #2fbf71;
+  --tile-tint-5: #19b5c9;
+  --tile-side-front-lo: #4a2007;  /* the block's sides (front starts at --c-bronze, left at --c-bronze-deep) */
+  --tile-side-left-lo: #2e1304;
+  --tile-side-right-hi: #6e330e;
+  --tile-side-right-lo: #230e02;
+  --tile-label-hi: #24120a;
+  --tile-label-lo: #130905;
+  --holo-line-rgb: 120 235 255;   /* the picture/score hologram glitch */
+  --holo-glow-rgb: 80 200 255;
+
+  /* The stepped walls beside the floors, one set per step */
+  --wall-1-hi-rgb: 255 214 150;  --wall-1-side-rgb: 180 80 20;  --wall-1-edge-rgb: 90 30 5;
+  --wall-2-hi-rgb: 200 165 255;  --wall-2-side-rgb: 80 35 170;  --wall-2-edge-rgb: 40 15 90;
+  --wall-3-hi-rgb: 255 200 130;  --wall-3-side-rgb: 150 60 15;  --wall-3-edge-rgb: 70 25 5;
+  --wall-4-hi-rgb: 185 140 255;  --wall-4-c-rgb: 106 47 224;    --wall-4-side-rgb: 70 30 150;  --wall-4-edge-rgb: 35 12 80;
+  --wall-5-hi-rgb: 255 220 150;  --wall-5-side-rgb: 160 110 40; --wall-5-edge-rgb: 80 50 10;
+
+  /* The warp into the shelf */
+  --warp-streak-rgb: 143 123 255;
+
+  /* ---------- Timings the scripts wait for ----------
+     Each matches the CSS animation it waits on; a theme that changes those
+     animations sets these to their new length. */
+  --t-menu-exit: 720ms;       /* the chosen menu bar flies off */
+  --t-menu-fade: 400ms;       /* menu fades to black before the shelf */
+  --t-shelf-warp: 2200ms;     /* the warp into the shelf */
+  --t-about-arrive: 1000ms;   /* the profile assembling */
+  --t-menu-return: 450ms;     /* back to the menu */
+  --t-screen-enter: 350ms;    /* any other screen change */
+  --t-page-turn: 480ms;       /* the page conveyor */
+  --t-gallery-enter: 1700ms;  /* the gallery assembling */
+  --t-gallery-exit: 560ms;    /* the gallery's static wipe */
+}

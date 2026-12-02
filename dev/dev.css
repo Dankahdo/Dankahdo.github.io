@@ -1,0 +1,133 @@
+/* Dev Console styles: plain and practical, in the site's colours. Not part of
+   the public site's css/ (that's why it lives here). */
+:root {
+  --bg: #07060c;
+  --panel: #12101e;
+  --panel-2: #1a1630;
+  --line: #3a2d5c;
+  --text: #f4f1ff;
+  --muted: #a9a3c2;
+  --orange: #ff8a1f;
+  --amber: #ffc457;
+  --purple: #7b3cff;
+  --blue: #2d6bff;
+  --red: #ff5a6e;
+  --green: #3ddc84;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0 clamp(1rem, 3vw, 2rem) 2rem;
+  background: radial-gradient(90% 50% at 50% 0%, rgba(123, 60, 255, 0.16), transparent 70%), var(--bg);
+  color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif;
+}
+h1, h2 { margin: 0; font-family: "Russo One", system-ui, sans-serif; font-weight: 400; }
+code, pre, .dev-editor { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Header */
+.dev-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.2rem 0; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--purple), var(--orange) 50%, var(--purple)) 1; }
+.dev-title { font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: 0.08em; text-transform: uppercase; }
+.dev-status { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.dev-status.is-busy { color: var(--amber); }
+.dev-status.is-bad { color: var(--red); }
+
+.dev-offline { margin: 2rem auto; max-width: 560px; padding: 1.5rem; background: var(--panel); border: 2px solid var(--orange); }
+.dev-offline pre { padding: 0.6rem 0.8rem; background: #000; color: var(--amber); }
+
+/* Buttons and inputs */
+.dev-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0.35rem 0.9rem;
+  font: 0.85rem/1 "Russo One", system-ui, sans-serif; letter-spacing: 0.04em; text-decoration: none;
+  color: #fff; background: linear-gradient(90deg, #1a3fae, var(--blue)); border: 0; cursor: pointer;
+}
+.dev-btn:hover { filter: brightness(1.2); }
+.dev-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.dev-btn--accent { background: linear-gradient(90deg, #b4501c, var(--orange)); color: #1a0a00; }
+.dev-btn--danger { background: #4a1020; color: #ffd6dc; }
+.dev-btn--small { min-height: 28px; padding: 0.2rem 0.6rem; font-size: 0.75rem; }
+.dev-input, .dev-fields input, .dev-fields select {
+  min-height: 36px; padding: 0.3rem 0.6rem; font: inherit; color: var(--text);
+  background: #0b0a14; border: 1px solid var(--line);
+}
+.dev-check { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.9rem; }
+.dev-hint { color: var(--muted); font-size: 0.88rem; }
+.dev-hint.is-good { color: var(--green); }
+.dev-hint.is-bad { color: var(--red); }
+.dev-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.dev-h2 { display: block; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); margin: 0.2rem 0 0.5rem; }
+
+/* Tabs */
+.dev-tabs { display: flex; gap: 0.3rem; margin: 1.2rem 0 1rem; border-bottom: 1px solid var(--line); }
+.dev-tabs button {
+  padding: 0.55rem 1.1rem; font: 0.95rem "Russo One", system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
+}
+.dev-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--orange); }
+
+.dev-panel { display: flex; flex-direction: column; gap: 0.9rem; }
+.dev-picker { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.dev-picker button {
+  padding: 0.4rem 0.9rem; font: inherit; color: var(--muted); background: var(--panel); border: 1px solid var(--line); cursor: pointer;
+}
+.dev-picker button[aria-pressed="true"] { color: #1a0a00; background: var(--amber); border-color: var(--amber); }
+.dev-picker .is-dirty::after { content: " •"; color: var(--orange); }
+
+/* Lists */
+.dev-form { padding: 0.9rem 1rem; background: var(--panel); border: 1px solid var(--line); }
+.dev-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 0.7rem; }
+.dev-fields label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: var(--muted); }
+.dev-fields .is-wide { grid-column: 1 / -1; }
+.dev-fields .dev-hint { font-size: 0.75rem; }
+/* The file name above the editor keeps its real spelling */
+#listLabel { text-transform: none; letter-spacing: 0.02em; font-family: ui-monospace, Consolas, monospace; }
+.dev-editor {
+  width: 100%; min-height: 380px; resize: vertical; padding: 0.7rem 0.8rem;
+  font-size: 0.85rem; line-height: 1.5; color: #e8e4ff; background: #0b0a14; border: 1px solid var(--line); tab-size: 2;
+}
+
+/* Pictures */
+.dev-toolbar { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.dev-toolbar .dev-input { flex: 1 1 220px; }
+.dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.7rem; }
+.dev-card {
+  position: relative; display: grid; grid-template-columns: 88px 1fr; gap: 0.7rem; padding: 0.7rem;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.dev-card.is-drop { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber) inset; background: var(--panel-2); }
+.dev-card.is-busy { opacity: 0.6; pointer-events: none; }
+.dev-thumb {
+  width: 88px; height: 88px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #2a2a48, #0b0b14 75%); border: 1px solid var(--line);
+  color: var(--muted); font: 1.6rem "Russo One", system-ui, sans-serif;
+}
+.dev-thumb img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.dev-card__body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.dev-card__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-card__sub { color: var(--muted); font-size: 0.8rem; }
+.dev-chips { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.dev-chip { padding: 0 0.45rem; font-size: 0.72rem; border: 1px solid currentColor; }
+.dev-chip--mine { color: var(--green); }
+.dev-chip--cover { color: var(--blue); }
+.dev-chip--none { color: var(--red); }
+.dev-chip--gallery { color: var(--amber); }
+.dev-files { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; }
+.dev-file { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.dev-file span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.dev-file img { width: 28px; height: 28px; object-fit: cover; flex: none; border: 1px solid var(--line); }
+.dev-card__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-top: 0.2rem; }
+.dev-card__actions label.dev-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dev-more { align-self: center; }
+
+/* Run */
+.dev-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.7rem; }
+.dev-task { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); }
+.dev-task p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+/* Output console */
+.dev-console { margin-top: 1.4rem; }
+.dev-out {
+  margin: 0; min-height: 140px; max-height: 360px; overflow: auto; padding: 0.7rem 0.8rem;
+  font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; color: #cfd2ff; background: #000; border: 1px solid var(--line);
+}

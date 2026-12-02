@@ -1,0 +1,74 @@
+/* shelf-info.css: the shelf's bottom info bar, plus the shelf's phone-size layouts.
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones. */
+
+/* Bottom info bar */
+.select-screen__info {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 1rem;
+  padding-top: 1rem; border-top: 2px solid; border-image: linear-gradient(90deg, var(--c-primary), var(--c-hot) 50%, var(--c-primary)) 1;
+}
+.select-screen__portrait {
+  width: clamp(64px, 12vw, 96px); aspect-ratio: 1; display: grid; place-items: center;
+  border: 3px solid var(--c-hot); box-shadow: inset 0 0 0 2px var(--c-frame-ink), 4px 4px 0 var(--c-primary-deep);
+  background: radial-gradient(circle at 50% 40%, var(--c-well-hi), var(--c-well-lo) 75%); color: var(--c-white);
+}
+/* Taken out of the flow so a tall picture can't stretch the box (which made the
+   info bar taller and shoved the floor up); it just fits inside instead */
+.select-screen__portrait { position: relative; }
+.select-screen__portrait .ps1-tex { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; animation: ps1-jitter 0.6s steps(1) infinite; }
+.select-screen__portrait .shelf-q { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+.select-screen__plate { min-width: 0; }
+.select-screen__plate .select-screen__name { max-width: 100%; overflow-wrap: anywhere; }
+.select-screen__name {
+  display: inline-block; padding: 0.2rem 1.6rem 0.2rem 0.9rem; margin-bottom: 0.5rem !important;
+  font-size: clamp(1.05rem, 3vw, 1.5rem); text-transform: uppercase; letter-spacing: 0.06em; font-style: italic;
+  background: linear-gradient(90deg, var(--c-info), var(--c-info-deep) 80%, transparent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  text-shadow: 2px 2px 0 var(--c-info-ink);
+}
+.select-screen__desc { font-family: var(--font-body); font-size: 0.95rem; color: var(--c-muted); max-width: 46ch; }
+/* The shelf's info bar keeps the same height whatever is selected. The floor
+   above is centred in the space left over, so a taller bar would make it jump.
+   The name gets exactly one line and the description exactly three; longer text
+   ends in "…" (shelf/screen.js puts the full text in a tooltip). */
+#shelfName { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+#shelfDesc {
+  height: 3lh; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+}
+#shelfStatus.is-none { visibility: hidden; }
+.select-screen__status {
+  padding: 0.3rem 0.9rem; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  color: var(--c-accent); border: 1px solid currentColor; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.select-screen__status[hidden] { display: none; }
+.select-screen__status.is-blink { animation: ss-blink 1.4s steps(2) infinite; }
+@keyframes ss-blink { 50% { opacity: 0.35; } }
+/* Right-hand column: the entry's link button above its status badge. Like the
+   status, the button keeps its space when there's no link (invisible), so the
+   bar never changes shape. */
+.select-screen__side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.55rem; }
+.select-screen__link { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; text-decoration: none; }
+.select-screen__link svg { flex: none; }
+.select-screen__link.is-none { visibility: hidden; }
+
+@media (max-width: 760px) {
+  .shelf-stack { --cols: 3; --tx: 50deg; --tz: -10deg; --gap-z: 200px; max-width: 400px; }
+  .select-screen__stage { padding: 6.5rem 0 2.5rem; }
+  .select-screen__hint { display: none; }
+  .select-screen__controls { width: 100%; align-items: flex-start; }
+  .select-screen__info { grid-template-columns: auto 1fr; }
+  /* The link and status get a row of their own, side by side */
+  .select-screen__side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .select-screen::before { display: none; }
+}
+@media (max-width: 420px) {
+  .shelf-stack { --tx: 46deg; --tz: -8deg; max-width: 270px; }
+  .select-screen__stage { padding-top: 5.5rem; }
+  .shelf-tile__label { font-size: 0.58rem; letter-spacing: 0.02em; }
+}
+@media (max-width: 340px) {
+  .shelf-stack { --cols: 2; --tx: 42deg; --tz: -6deg; max-width: 200px; }
+}
+
+

@@ -1,0 +1,188 @@
+/* shelf-floor.css: the shelf's 3D stage, floors, ghost ceiling, walls and page conveyor.
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones. */
+
+/* Isometric tile floor.
+   --tx / --tz set the camera angle; the pop-out figure reverses them so it
+   always stands upright facing the viewer. */
+@property --lift { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --pop { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+.select-screen__stage {
+  perspective: 1400px; perspective-origin: 50% 20%;
+  padding: clamp(4.5rem, 10vw, 6.5rem) 0 clamp(2.5rem, 7vw, 5rem);
+}
+/* The stack holds the floors, --gap-z apart. Going a level deeper moves the
+   whole stack up by one gap (JS sets --level): the floor you were on rises
+   past the camera and fades out while the floor below rises into its place. */
+.shelf-stack {
+  --cols: 5;
+  --tx: 54deg;
+  --tz: -12deg;
+  --gap-z: 260px;
+  --level: 0;
+  display: grid; max-width: 820px; margin-inline: auto;
+  transform: rotateX(var(--tx)) rotateZ(var(--tz)) translateZ(calc(var(--level) * var(--gap-z)));
+  transform-style: preserve-3d; transform-origin: 50% 50%;
+  transition: transform 0.85s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.shelf-grid {
+  --gap: clamp(0.7rem, 1.8vw, 1.2rem);
+  position: relative; grid-area: 1 / 1; align-self: center;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap);
+  transform-style: preserve-3d;
+  transition: opacity 0.45s ease, visibility 0s linear 0s;
+}
+/* A floor with only a few choices (e.g. Anime / Manga): same tile size, centered */
+.shelf-grid.is-centered {
+  grid-template-columns: repeat(var(--n), calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  justify-content: center;
+}
+/* Floor d sits d gaps below the top one (JS sets --d on each floor) */
+.shelf-layer { --d: 0; transform: translateZ(calc(var(--gap-z) * var(--d) * -1)); }
+/* Every floor but the one you're on: faded out, then hidden once the fade ends.
+   Floors above rise past the camera, floors below wait in the dark.
+   (JS also marks every inactive floor as `inert`.) */
+.shelf-layer:not(.is-current) {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+.shelf-layer.is-current:not(.shelf-layer--top) { transition-delay: 0.2s, 0s; }
+
+/* ...and a faint wireframe "ceiling" takes its place overhead, for depth.
+   It's a separate element painted *before* the 3D stack (the stage doesn't
+   preserve 3D between its children), so it always sits behind the floor and
+   figures and can never cover them. It also fades out toward its near edge. */
+.select-screen__stage { display: grid; }
+.shelf-stack, .shelf-ghost { grid-area: 1 / 1; width: 100%; }
+
+/* Nested L-shaped bands of light around the floor's back-right corner, like the
+   reference select screen: each one runs along the back edge (off into the
+   distance on the left), turns at the corner, and runs down the right edge
+   toward the viewer. Each sits further out, thinner and a little lower.
+   They share the floor's camera angle (but not its --level, so they stay put
+   when you drop a floor); js/app/shelf/screen.js sets --ft/--fr to the current floor's
+   back-right corner so they always hug the tiles. Painted before the stack,
+   so they're always behind the tiles. */
+/* One wall per floor, like stairs you've walked down. Wall j is the one built
+   at floor j; --rl (set by js/app/shelf/screen.js) is how many floors down you are. A wall's
+   ring --slot = rl - j: 0 is the inner ring hugging the floor, one step up; each
+   floor down, every wall moves out a ring and up a step, and the next wall rises
+   out of the floor edge into the inner ring. Walls for floors you haven't
+   reached (slot -1) sit flat at the floor edge, invisible. */
+.shelf-rails { position: relative; pointer-events: none; --level: 0; --rl: 0; --step: 30px; transition: none; transform-style: preserve-3d; }
+.shelf-step {
+  --slot: calc(var(--rl) - var(--j));
+  --d: calc(40px + var(--slot) * 48px); /* how far out from the floor plate this ring is */
+  position: absolute; transform-style: preserve-3d;
+  top: calc(var(--ft, 0px) - var(--d)); right: calc(var(--fr, 0px) - var(--d));
+  left: -160%; bottom: -170%;
+  /* Each ring out climbs higher than the last (1, 3.2, 6.6 steps up...), like
+     banked stadium seating, so the outer walls tower over the floor */
+  transform: translateZ(calc((var(--slot) + 1) * (1 + var(--slot) * 0.6) * var(--step)));
+  /* ...and its top surface tilts up toward its outer edge, more so further out */
+  --tilt: max(0deg, calc(10deg + var(--slot) * 12deg));
+  transition: top 0.85s cubic-bezier(0.65, 0, 0.25, 1), right 0.85s cubic-bezier(0.65, 0, 0.25, 1), transform 0.85s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.shelf-step i {
+  opacity: calc(clamp(0, calc(var(--slot) + 1), 1) * var(--wall-fade));
+  transition: opacity 0.5s ease 0.2s, transform 0.85s cubic-bezier(0.65, 0, 0.25, 1), width 0.85s cubic-bezier(0.65, 0, 0.25, 1), height 0.85s cubic-bezier(0.65, 0, 0.25, 1);
+}
+/* Tilt each arm up around its inner edge (the edge nearest the floor) */
+.shelf-step .arm-back { transform-origin: bottom; transform: rotateX(calc(var(--tilt) * -1)); }
+.shelf-step .arm-side { transform-origin: left; transform: rotateY(calc(var(--tilt) * -1)); }
+.shelf-step i { position: absolute; display: block; }
+/* The two arms of the L: along the back edge, and down the right edge toward the viewer */
+.shelf-step .arm-back, .shelf-step .arm-side { background: linear-gradient(90deg, var(--hi), var(--c)); box-shadow: 0 0 14px var(--glow); }
+.shelf-step .arm-back { top: 0; left: 0; right: 0; height: var(--w); background: linear-gradient(180deg, var(--hi), var(--c)); }
+.shelf-step .arm-side { top: 0; right: 0; bottom: 0; width: var(--w); }
+/* Risers hang from each arm's inner edge down to the ring below (or the floor):
+   the height difference between this ring and the next one in */
+.shelf-step .rise-back, .shelf-step .rise-side { --h: max(0px, calc(var(--step) * (1 + 1.2 * var(--slot)))); background: var(--side); }
+.shelf-step .rise-back { top: var(--w); left: 0; right: var(--w); height: var(--h); transform-origin: top; transform: rotateX(-90deg); }
+.shelf-step .rise-side { top: var(--w); bottom: 0; right: var(--w); width: var(--h); transform-origin: right; transform: rotateY(-90deg); }
+/* Each piece fades out toward the far end it runs off to */
+.shelf-step .arm-back, .shelf-step .rise-back {
+  -webkit-mask-image: linear-gradient(90deg, transparent 5%, var(--c-ink) 50%); mask-image: linear-gradient(90deg, transparent 5%, var(--c-ink) 50%);
+}
+.shelf-step .arm-side, .shelf-step .rise-side {
+  -webkit-mask-image: linear-gradient(180deg, var(--c-ink) 35%, transparent 75%); mask-image: linear-gradient(180deg, var(--c-ink) 35%, transparent 75%);
+}
+.shelf-step:nth-child(1) { --w: 30px; --hi: rgb(var(--wall-1-hi-rgb) / 0.85); --c: rgb(var(--c-hot-rgb) / 0.75); --side: linear-gradient(180deg, rgb(var(--wall-1-side-rgb) / 0.7), rgb(var(--wall-1-edge-rgb) / 0.25)); --glow: rgb(var(--c-hot-rgb) / 0.5); }
+.shelf-step:nth-child(2) { --w: 18px; --hi: rgb(var(--wall-2-hi-rgb) / 0.85); --c: rgb(var(--c-primary-rgb) / 0.7); --side: linear-gradient(180deg, rgb(var(--wall-2-side-rgb) / 0.65), rgb(var(--wall-2-edge-rgb) / 0.2)); --glow: rgb(var(--c-primary-rgb) / 0.45); }
+.shelf-step:nth-child(3) { --w: 24px; --hi: rgb(var(--wall-3-hi-rgb) / 0.75); --c: rgb(var(--c-hot-deep-rgb) / 0.6); --side: linear-gradient(180deg, rgb(var(--wall-3-side-rgb) / 0.6), rgb(var(--wall-3-edge-rgb) / 0.2)); --glow: rgb(var(--c-hot-deep-rgb) / 0.4); }
+.shelf-step:nth-child(4) { --w: 12px; --hi: rgb(var(--wall-4-hi-rgb) / 0.7); --c: rgb(var(--wall-4-c-rgb) / 0.55); --side: linear-gradient(180deg, rgb(var(--wall-4-side-rgb) / 0.55), rgb(var(--wall-4-edge-rgb) / 0.15)); --glow: rgb(var(--c-primary-rgb) / 0.35); }
+.shelf-step:nth-child(5) { --w: 16px; --hi: rgb(var(--wall-5-hi-rgb) / 0.55); --c: rgb(var(--c-accent-rgb) / 0.35); --side: linear-gradient(180deg, rgb(var(--wall-5-side-rgb) / 0.4), rgb(var(--wall-5-edge-rgb) / 0.1)); --glow: rgb(var(--c-accent-rgb) / 0.3); }
+/* The flat stripes the other screens have on their right edge give way to these here */
+#shelf::before { display: none; }
+.shelf-ghost {
+  transform: rotateX(var(--tx)) rotateZ(var(--tz)) translateZ(var(--gap-z));
+  pointer-events: none; opacity: 0;
+  -webkit-mask-image: linear-gradient(to bottom, var(--c-ink) 0%, rgb(var(--c-ink-rgb) / 0.55) 45%, transparent 85%);
+  mask-image: linear-gradient(to bottom, var(--c-ink) 0%, rgb(var(--c-ink-rgb) / 0.55) 45%, transparent 85%);
+  transition: opacity 0.3s ease;
+}
+.shelf-ghost.is-on { opacity: 0.24; transition: opacity 0.8s ease 0.55s; }
+.shelf-ghost .shelf-grid::before {
+  box-shadow: none;
+  background:
+    linear-gradient(rgb(var(--c-primary-rgb) / 0.3) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.3) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+.shelf-ghost__tile { aspect-ratio: 1; border: 3px solid rgb(var(--c-hot-rgb) / 0.85); border-radius: 2px; }
+/* The tile you came down from stays marked, like a hatch in the ceiling */
+.shelf-ghost__tile.is-from { border-color: var(--c-accent); box-shadow: inset 0 0 0 2px rgb(var(--c-accent-rgb) / 0.6), 0 0 18px rgb(var(--c-accent-rgb) / 0.9); }
+.shelf-ghost__spacer { visibility: hidden; }
+
+/* Header and info bar always draw over the 3D stage, so the ceiling can't cover them */
+.select-screen__head, .select-screen__info { position: relative; z-index: 2; }
+/* Category name painted on the lower floor, like a level sign */
+.shelf-layer[data-label]::after {
+  content: attr(data-label); position: absolute; left: -14px; top: calc(100% + 4px); transform: translateZ(-1px);
+  font-size: clamp(1rem, 3vw, 1.8rem); font-style: italic; text-transform: uppercase; letter-spacing: 0.08em;
+  color: transparent; -webkit-text-stroke: 1px rgb(var(--c-accent-rgb) / 0.45); white-space: nowrap; pointer-events: none;
+}
+.shelf-layer.is-paging :is(.shelf-tile__art, .shelf-tile__label) { animation: ss-page-in 0.35s steps(4) backwards; }
+@keyframes ss-page-in { from { opacity: 0; } }
+
+/* Page conveyor (see js/app/shelf/conveyor.js): flat copies of the previous
+   page (left of the floor) and the next page (below it), faded so they look cut
+   off. The fade is a mask, which flattens the copy, so the copies are flat on
+   purpose and the mask sits on them, never on the 3D floor. Its numbers are
+   registered properties so conveyor.js can animate a copy between "peeking" and
+   "fully shown" as the conveyor turns. */
+@property --belt-a { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --belt-solid { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --belt-cut { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.shelf-belt {
+  position: absolute; inset: 0; pointer-events: none;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap);
+  --belt-to: to bottom;
+  -webkit-mask-image: linear-gradient(var(--belt-to), rgb(0 0 0 / var(--belt-a)) var(--belt-solid), transparent var(--belt-cut));
+  mask-image: linear-gradient(var(--belt-to), rgb(0 0 0 / var(--belt-a)) var(--belt-solid), transparent var(--belt-cut));
+}
+/* Previous page: fades out leftward from the edge next to the floor */
+.shelf-belt--prev {
+  --belt-to: to left; --belt-a: 0.5; --belt-solid: 0%; --belt-cut: 40%;
+  transform: translateX(calc(-100% - var(--gap)));
+}
+/* Next page: fades out downward from the edge below the floor */
+.shelf-belt--next {
+  --belt-a: 0.5; --belt-solid: 0%; --belt-cut: 35%;
+  transform: translateY(calc(100% + var(--gap)));
+}
+.shelf-belt:empty { display: none; }
+/* The copies are plain flat tiles: no lift, no cursor blink, no hover */
+.shelf-tile--flat { --lift: 0px; transform: none; transition: none; animation: none; }
+/* While the conveyor turns, the moving copies stand in for the real tiles */
+.shelf-layer.is-belting > .shelf-tile { visibility: hidden; }
+/* The floor plate the blocks sit on */
+.shelf-grid::before {
+  content: ""; position: absolute; inset: -22px; transform: translateZ(-1px); pointer-events: none;
+  background:
+    linear-gradient(rgb(var(--c-primary-rgb) / 0.18) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.18) 1px, transparent 1px) 0 0 / 22px 22px,
+    radial-gradient(closest-side, rgb(var(--c-primary-rgb) / 0.25), transparent);
+  border: 2px solid rgb(var(--c-hot-rgb) / 0.45);
+  box-shadow: 0 0 40px rgb(var(--c-primary-rgb) / 0.35), inset 0 0 30px rgb(var(--c-ink-rgb) / 0.8);
+}

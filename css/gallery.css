@@ -1,0 +1,265 @@
+/* gallery.css: the full-screen photo gallery (js/app/gallery.js), the camera
+   badge on shelf tiles that have one, and the info bar's GALLERY button.
+   Part of the site styles, split by feature. Loaded just before motion.css. */
+
+/* Camera badge with the photo count, on the top face of a tile with a gallery */
+.shelf-tile__photos {
+  position: absolute; top: 5px; right: 5px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 3px; padding: 0 5px;
+  font-size: 0.68rem; line-height: 1.4; color: var(--c-accent);
+  background: rgb(var(--c-shade-rgb) / 0.85); border: 1px solid var(--c-accent);
+  transform: translateZ(1px); pointer-events: none;
+}
+.shelf-tile__photos svg { width: 0.9em; height: 0.9em; flex: none; }
+
+/* The info bar's GALLERY and link buttons, side by side. The GALLERY button is
+   only there for entries with photos; hiding it changes the row's width, never
+   the bar's height (which would make the floor jump). */
+.select-screen__actions { display: flex; align-items: center; gap: 0.5rem; }
+.select-screen__gallery {
+  display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+  background: linear-gradient(90deg, var(--c-ember), var(--c-hot)); color: var(--c-on-hot);
+}
+.select-screen__gallery svg { flex: none; }
+.select-screen__gallery.is-none { display: none; }
+
+/* ---------- The gallery screen ----------
+   It reuses the shared .select-screen frame (lines, scanlines, title), fixed
+   over the whole window like the game's stage select. */
+.gallery {
+  position: fixed; inset: 0; z-index: 50;
+  border: 0; border-radius: 0;
+  display: flex; flex-direction: column; gap: clamp(0.6rem, 2vh, 1.25rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  /* See-through: the shelf stays behind it, blurred and darkened, instead of a
+     blank screen (the frame's usual tints, over a dark veil rather than solid) */
+  background:
+    linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.16), rgb(var(--c-hot-rgb) / 0.08) 50%, rgb(var(--c-primary-rgb) / 0.16)),
+    radial-gradient(70% 60% at 50% 105%, rgb(var(--c-hot-rgb) / 0.1), transparent 70%),
+    rgb(var(--c-bg-rgb) / 0.58);
+  -webkit-backdrop-filter: blur(12px) saturate(0.8);
+  backdrop-filter: blur(12px) saturate(0.8);
+}
+.gallery[hidden] { display: none; }
+body.has-gallery { overflow: hidden; }
+
+/* ---------- Entrance: assembled piece by piece, like the warp into the shelf ----------
+   js/app/gallery.js adds .is-entering while it plays. The shelf behind blurs in
+   first, the header dashes in from both sides, the frame in focus drops in with
+   a flash, the side frames dash in from their own edges, then the pointers,
+   the caption bar and the thumbnails snap into place. */
+.gallery.is-entering { animation: gal-veil 0.32s steps(4) both; }
+@keyframes gal-veil {
+  from { background-color: transparent; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+}
+.gallery.is-entering .select-screen__title { animation: ss-in-right 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.08s both; }
+.gallery.is-entering .select-screen__mode { animation: ss-in-left 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) 0.22s both; }
+.gallery.is-entering .select-screen__controls { animation: ss-ghost-in 0.3s steps(3) 0.9s both; }
+.gallery.is-entering .gallery__frame.is-current { animation: gal-iris 0.42s cubic-bezier(0.25, 0.8, 0.3, 1) 0.62s both; }
+.gallery.is-entering .gallery__frame:not(.is-current) { animation: gal-dash 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) 0.85s both; }
+.gallery.is-entering .gallery__arrow { animation: ss-pop-in 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 1s both; }
+.gallery.is-entering .gallery__bar { animation: ss-in-left 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.85s both; }
+.gallery.is-entering .gallery__thumb { animation: ss-pop-in 0.25s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(0.95s + var(--n, 0) * 0.05s); }
+
+/* The port: a round mecha HUD gauge the photo comes out of. It snaps into the
+   middle, its tick ring and arcs spin up while the cyan ring fills and the
+   centre counts to 100%, then it bursts outward as the frame irises open
+   from it. Only there during the entrance (mask is fine here: the port isn't
+   a 3D container). */
+@property --gal-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --gal-pct { syntax: "<integer>"; inherits: true; initial-value: 0; }
+.gallery__port {
+  position: absolute; left: 50%; top: 50%; z-index: 15;
+  width: calc(var(--fw) * 0.42); aspect-ratio: 1; translate: -50% -50%;
+  display: none; pointer-events: none;
+  --hud: var(--c-hud);
+}
+.gallery.is-entering .gallery__port {
+  display: block;
+  animation: gal-port 0.82s steps(12) 0.08s both, gal-fill 0.38s cubic-bezier(0.4, 0, 0.6, 1) 0.2s both;
+}
+.gallery__port > span { position: absolute; inset: 0; border-radius: 50%; }
+/* Outer ring of tick marks, spinning */
+.gallery__port-ticks {
+  background: repeating-conic-gradient(var(--hud) 0 2deg, transparent 2deg 9deg);
+  -webkit-mask: radial-gradient(circle, transparent 61%, var(--c-ink) 62% 70%, transparent 71%);
+  mask: radial-gradient(circle, transparent 61%, var(--c-ink) 62% 70%, transparent 71%);
+  animation: gal-spin 0.9s linear infinite;
+}
+/* The gauge: fills clockwise as --gal-p goes 0 -> 100 */
+.gallery__port-ring {
+  background: conic-gradient(var(--hud) calc(var(--gal-p) * 1%), rgb(var(--c-hud-rgb) / 0.14) 0);
+  -webkit-mask: radial-gradient(circle, transparent 50%, var(--c-ink) 51% 58%, transparent 59%);
+  mask: radial-gradient(circle, transparent 50%, var(--c-ink) 51% 58%, transparent 59%);
+  filter: drop-shadow(0 0 6px var(--hud));
+}
+/* Two arcs turning the other way, like the brackets around a mecha's readout */
+.gallery__port-arc { inset: 6% !important; border: 3px solid transparent; border-top-color: var(--c-white); border-bottom-color: rgb(var(--c-white-rgb) / 0.35); animation: gal-spin 0.6s linear infinite reverse; }
+.gallery__port-arc + .gallery__port-arc { inset: 18% !important; border-width: 2px; border-color: transparent var(--hud); animation-duration: 0.45s; animation-direction: normal; }
+/* The centre: dark disc with the percentage counting up */
+.gallery__port-core {
+  inset: 28% !important; display: grid; place-items: center;
+  background: radial-gradient(circle, var(--c-hud-core), var(--c-hud-core-edge) 70%); box-shadow: 0 0 0 2px rgb(var(--c-hud-rgb) / 0.5), 0 0 18px rgb(var(--c-hud-rgb) / 0.45);
+  font: calc(var(--fw) * 0.032) / 1 var(--font-ui); color: var(--c-white); letter-spacing: 0.04em;
+  counter-reset: gal-pct var(--gal-pct);
+}
+.gallery__port-core::after { content: counter(gal-pct) "%"; }
+@keyframes gal-port {
+  0% { scale: 0.2; opacity: 0; }
+  10% { scale: 1.06; opacity: 1; }
+  16%, 62% { scale: 1; opacity: 1; filter: none; }
+  70% { scale: 1.1; filter: brightness(2.2); }
+  100% { scale: 1.9; opacity: 0; }
+}
+@keyframes gal-fill { from { --gal-p: 0; --gal-pct: 0; } to { --gal-p: 100; --gal-pct: 100; } }
+@keyframes gal-spin { to { rotate: 360deg; } }
+/* The frame in focus irises open out of the port, white-hot at first. It ends
+   on a circle bigger than the frame and its glow, so nothing is cut off. */
+@keyframes gal-iris {
+  from { clip-path: circle(11% at 50% 50%); filter: brightness(2.6) saturate(0.3); }
+  55% { filter: brightness(1.4); }
+  /* 76% just reaches the frame's corners: most of the time is spent opening it */
+  85% { clip-path: circle(76% at 50% 50%); }
+  to { clip-path: circle(160% at 50% 50%); filter: none; }
+}
+/* ---------- Exit: the transmission cuts out ----------
+   js/app/gallery.js adds .is-leaving for 0.56s, then hides the gallery.
+   1. Static (real noise, drawn once into --gal-static) bursts in and rolls,
+      while the picture tears into bands, jitters and flashes the same cyan
+      shift as the score hologram on the tiles.
+   2. A bright scan bar sweeps down in chunky steps and wipes the gallery off
+      behind it, so the sharp shelf comes back from the top down. The wipe
+      clips the whole gallery, its blur included; the bar's top follows the
+      same steps, so it always sits on the cut. */
+.gallery.is-leaving { pointer-events: none; animation: gal-wipe 0.56s steps(10) forwards; }
+@keyframes gal-wipe {
+  0%, 28% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(100% 0 0 0); }
+}
+.gallery__static {
+  position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+  background: var(--gal-static, repeating-linear-gradient(0deg, #888 0 1px, #222 1px 3px)) 0 0 / 160px 100px;
+  image-rendering: var(--tex-rendering); mix-blend-mode: screen;
+}
+.gallery.is-leaving .gallery__static { animation: gal-static-in 0.56s steps(1) forwards, gal-static-roll 0.12s steps(1) infinite; }
+@keyframes gal-static-in {
+  0% { opacity: 0; }
+  6% { opacity: 0.35; }
+  12% { opacity: 0.15; }
+  18% { opacity: 0.6; }
+  26%, 100% { opacity: 0.75; }
+}
+/* The noise jumps to a new spot every few frames, so it crawls like a dead channel */
+@keyframes gal-static-roll {
+  0% { background-position: 0 0; }
+  25% { background-position: -53px 37px; }
+  50% { background-position: 71px -19px; }
+  75% { background-position: -29px -61px; }
+}
+/* The scan bar on the edge of the wipe */
+.gallery__static::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; opacity: 0;
+  background: linear-gradient(180deg, var(--c-white), var(--c-hud) 35%, rgb(var(--c-hud-rgb) / 0.25) 70%, transparent);
+  box-shadow: 0 0 22px 6px rgb(var(--c-hud-rgb) / 0.55);
+}
+.gallery.is-leaving .gallery__static::after { animation: gal-bar 0.56s steps(10) forwards; }
+@keyframes gal-bar {
+  0%, 27% { top: 0; opacity: 0; }
+  28% { top: 0; opacity: 1; }
+  100% { top: 100%; opacity: 1; }
+}
+/* The picture breaking up before the wipe (each top-level part on its own, so
+   the gallery's blur and the wipe aren't affected) */
+.gallery.is-leaving > :is(header, .gallery__stage, .gallery__bar, .gallery__thumbs) { animation: gal-tear 0.56s steps(1) forwards; }
+@keyframes gal-tear {
+  0% { translate: 0 0; filter: none; clip-path: none; }
+  5% { translate: 7px 0; filter: hue-rotate(150deg) brightness(1.7); clip-path: inset(8% 0 58% 0); }
+  10% { translate: -9px 0; filter: hue-rotate(150deg) brightness(1.3); clip-path: inset(46% 0 14% 0); }
+  15% { translate: 4px 0; filter: brightness(2.2) saturate(0.4); clip-path: inset(0 0 72% 0); }
+  20% { translate: -5px 0; filter: hue-rotate(150deg) contrast(1.5); clip-path: inset(30% 0 30% 0); }
+  25% { translate: 2px 0; filter: brightness(1.5); clip-path: none; }
+  30%, 100% { translate: 0 0; filter: brightness(0.55) saturate(0.6); clip-path: none; }
+}
+
+/* A side frame: in from off-screen on its own side (--o is -1 or 1) */
+@keyframes gal-dash {
+  from { translate: calc(var(--o) * 70vw) 0; opacity: 0; }
+  30% { opacity: 1; }
+}
+
+/* The row of frames. --fw is the frame in focus; the others sit --step apart,
+   further back and turned away (--o = steps from the focus, --a = its size). */
+.gallery__stage {
+  --fw: min(44vw, 64vh, 640px);
+  --step: calc(var(--fw) * 0.8);
+  position: relative; flex: 1; min-height: 0;
+  perspective: 1200px;
+}
+.gallery__frame {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--fw); aspect-ratio: 4 / 3;
+  margin: calc(var(--fw) * -0.375) 0 0 calc(var(--fw) * -0.5);
+  transform: translateX(calc(var(--o) * var(--step))) translateZ(calc(var(--a) * -240px)) rotateY(calc(var(--o) * -36deg));
+  z-index: calc(10 - var(--a));
+  border: 3px solid var(--c-line);
+  background: radial-gradient(circle at 50% 40%, var(--c-well-hi), var(--c-well-lo) 75%);
+  filter: brightness(0.7) saturate(0.85);
+  cursor: pointer;
+  transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.3s, filter 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.gallery__frame.is-jumping { transition: none; }
+.gallery__frame.is-away { opacity: 0; pointer-events: none; }
+/* In focus: the glowing purple frame from the reference */
+.gallery__frame.is-current {
+  cursor: default; filter: none;
+  border-color: var(--c-primary-pale);
+  box-shadow: 0 0 0 3px var(--c-primary), 0 0 34px 10px rgb(var(--c-primary-glow-rgb) / 0.7), inset 0 0 22px rgb(var(--c-primary-glow-rgb) / 0.45);
+}
+.gallery__frame img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; }
+.gallery__tex { transition: opacity 0.25s; }
+.gallery__full { opacity: 0; transition: opacity 0.35s 0.2s; }
+/* The sharp copy fades in over the texture once the frame has turned into focus
+   (and once it has loaded); away from focus it's the PS1 texture again */
+.gallery__frame.is-current.has-full .gallery__full { opacity: 1; }
+.gallery__frame.is-current.has-full .gallery__tex { opacity: 0; transition-delay: 0.45s; }
+
+/* The yellow pointers either side of the frame in focus */
+.gallery__arrow {
+  position: absolute; top: 50%; z-index: 20; width: 0; height: 0; margin-top: -14px;
+  border-style: solid; border-color: transparent; pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(var(--c-accent-rgb) / 0.7));
+}
+.gallery__arrow--prev { left: calc(50% - var(--fw) / 2 - 34px); border-width: 14px 22px 14px 0; border-right-color: var(--c-accent); }
+.gallery__arrow--next { left: calc(50% + var(--fw) / 2 + 12px); border-width: 14px 0 14px 22px; border-left-color: var(--c-accent); }
+.gallery.is-single .gallery__arrow,
+.gallery.is-single .gallery__step { visibility: hidden; }
+
+/* Caption, counter and the step buttons */
+.gallery__bar { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+.gallery__caption {
+  flex: 0 1 46ch; min-width: 0; min-height: 1.6em; text-align: center;
+  font-family: var(--font-body); color: var(--c-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gallery__count { font-size: 0.8rem; letter-spacing: 0.12em; color: var(--c-accent); white-space: nowrap; }
+.gallery__step { min-width: 44px; min-height: 36px; }
+
+/* Thumbnails: jump straight to a photo */
+.gallery__thumbs { display: flex; justify-content: center; gap: 0.5rem; overflow-x: auto; padding: 4px; }
+.gallery__thumb { flex: none; width: 56px; height: 56px; padding: 3px; background: var(--c-panel); border: 2px solid var(--c-line); }
+.gallery__thumb img { width: 100%; height: 100%; object-fit: contain; }
+.gallery__thumb:hover { border-color: var(--c-primary-light); }
+.gallery__thumb[aria-current="true"] { border-color: var(--c-accent); box-shadow: 0 0 0 2px rgb(var(--c-white-rgb) / 0.4), 0 0 14px rgb(var(--c-accent-rgb) / 0.55); }
+
+/* Phones: portrait frames, the side ones peeking in from the edges */
+@media (max-width: 760px) {
+  .gallery__stage { --fw: min(70vw, 46vh); --step: calc(var(--fw) * 0.72); perspective: 700px; }
+  .gallery__frame { aspect-ratio: 3 / 4; margin-top: calc(var(--fw) * -0.6667); }
+  .gallery__thumbs { justify-content: flex-start; }
+  /* The caption gets a row of its own above the buttons, up to two lines */
+  .gallery__bar { flex-wrap: wrap; justify-content: space-between; }
+  .gallery__caption {
+    order: -1; flex: 1 0 100%; white-space: normal;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  }
+}

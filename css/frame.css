@@ -1,0 +1,129 @@
+/* frame.css: the shared game-screen frame (header, title, buttons, search tools).
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones. */
+
+/* ---------- Game screen frame + Shelf "select screen" ----------
+   .select-screen is the shared frame for every screen (menu, profile, shelf). */
+.select-screen {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.2), rgb(var(--c-hot-rgb) / 0.1) 50%, rgb(var(--c-primary-rgb) / 0.2)),
+    radial-gradient(70% 60% at 50% 105%, rgb(var(--c-hot-rgb) / 0.12), transparent 70%),
+    var(--c-bg);
+  color: var(--c-text);
+  border: 2px solid var(--c-frame-edge);
+  box-shadow: 0 0 0 1px var(--c-ink), var(--shadow), inset 0 0 80px rgb(var(--c-ink-rgb) / 0.8);
+  font-family: var(--font-ui);
+}
+/* CRT scanlines */
+.select-screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(var(--c-ink-rgb) / 0.22) 2px 3px);
+}
+.select-screen p { margin: 0; }
+
+/* Diagonal speed lines in the background */
+.select-screen__lines { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.select-screen__lines span {
+  position: absolute; height: 3px; width: 140%; left: -20%;
+  background: linear-gradient(90deg, transparent, var(--c-primary) 25%, var(--c-hot) 50%, var(--c-primary) 75%, transparent);
+  opacity: 0.35; transform: rotate(-14deg);
+  animation: ss-sweep 7s linear infinite;
+}
+.select-screen__lines span:nth-child(1) { top: 18%; }
+.select-screen__lines span:nth-child(2) { top: 30%; height: 2px; background: linear-gradient(90deg, transparent, var(--c-primary) 30%, var(--c-hot) 55%, var(--c-primary) 80%, transparent); animation-delay: -2s; }
+.select-screen__lines span:nth-child(3) { top: 72%; height: 6px; opacity: 0.18; animation-delay: -4s; }
+.select-screen__lines span:nth-child(4) { top: 84%; background: linear-gradient(90deg, transparent, var(--c-primary) 35%, var(--c-hot) 60%, var(--c-primary) 85%, transparent); animation-delay: -5.5s; }
+@keyframes ss-sweep { from { translate: -15% 0; } to { translate: 15% 0; } }
+.select-screen::before {
+  /* vertical bars on the right edge, like the reference */
+  content: ""; position: absolute; z-index: -1; top: 15%; bottom: 20%; right: 2%; width: 70px;
+  background: repeating-linear-gradient(90deg, var(--c-hot) 0 3px, transparent 3px 11px, var(--c-primary) 11px 13px, transparent 13px 22px);
+  opacity: 0.35; transform: skewY(-14deg);
+}
+
+/* Header */
+.select-screen__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.select-screen__title {
+  display: inline-block; position: relative;
+  font-family: var(--font-title); font-weight: 400;
+  /* Mechsuit is very wide: keep it on one line and scale it with the screen */
+  font-size: clamp(1.1rem, 5.2vw, 2.75rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.06em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--c-white) 0 50%, var(--c-title-fade) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px rgb(var(--c-hot-rgb) / 0.3));
+  padding-bottom: 0.45rem;
+}
+/* Thin rule underneath with a notched accent, like a HUD readout */
+.select-screen__title::after {
+  content: ""; position: absolute; left: 0; right: -2rem; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, var(--c-primary), var(--c-hot) 45%, var(--c-primary) 85%, transparent);
+}
+.select-screen__title::before {
+  content: ""; position: absolute; left: 0; bottom: -3px; width: 2.2rem; height: 6px;
+  background: var(--c-hot); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.select-screen__mode {
+  margin-top: 0.4rem !important; padding-left: 1.5rem;
+  font-size: clamp(1.05rem, 3vw, 1.6rem); text-transform: uppercase; letter-spacing: 0.08em;
+  font-style: italic; color: transparent; -webkit-text-stroke: 1px var(--c-accent);
+  text-shadow: 2px 2px 0 rgb(var(--c-hot-rgb) / 0.25);
+}
+.select-screen__hint {
+  display: flex; gap: 1rem; align-items: center;
+  padding: 0.4rem 1.4rem 0.4rem 1.1rem; font-size: 0.85rem; letter-spacing: 0.08em;
+  background: linear-gradient(90deg, var(--c-primary), var(--c-ember) 50%, var(--c-primary));
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+.select-screen__hint kbd {
+  display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%;
+  background: var(--c-key); border: 1px solid rgb(var(--c-white-rgb) / 0.2); font: inherit; color: var(--c-accent); margin-right: 0.2rem;
+}
+.select-screen__hint-move { color: var(--c-muted); }
+.select-screen__hint kbd:not(:first-child), .select-screen__hint-move kbd { width: auto; padding: 0 0.4em; border-radius: 4px; }
+
+/* Floor indicator (1F = categories, B1 = entries) */
+.select-screen__mode { display: flex; align-items: center; gap: 0.6rem; }
+.select-screen__floor {
+  padding: 0.05rem 0.45rem; font-size: 0.75em; font-style: normal; letter-spacing: 0.04em;
+  color: var(--c-white); -webkit-text-stroke: 0; background: var(--c-pink); box-shadow: 2px 2px 0 var(--c-primary-deep);
+}
+.select-screen__controls { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+.select-screen__nav { display: flex; gap: 0.6rem; align-items: center; }
+.select-screen__nav [hidden] { display: none; }
+.select-screen__pager { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); }
+.ss-btn {
+  font-family: var(--font-ui); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; font-style: italic;
+  padding: 0.3rem 0.9rem; color: var(--c-white); background: linear-gradient(90deg, var(--c-info-deep), var(--c-info)); border: 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  transition: filter 0.15s, transform 0.15s;
+}
+.ss-btn:hover { filter: brightness(1.25); }
+.ss-btn:active { transform: translateY(1px); }
+.ss-btn:focus-visible { outline: 2px solid var(--c-white); outline-offset: 2px; }
+
+/* Search / sort / filter bar, shown on floors that hold entries */
+.select-screen__tools {
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem;
+  margin-top: 1rem; padding: 0.6rem 0.8rem;
+  background: linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.22), rgb(var(--c-hot-rgb) / 0.12) 50%, rgb(var(--c-primary-rgb) / 0.22));
+  border-block: 1px solid rgb(var(--c-hot-rgb) / 0.35);
+}
+.select-screen__tools[hidden] { display: none; }
+.ss-input {
+  font: inherit; font-size: 0.82rem; letter-spacing: 0.04em; color: var(--c-text);
+  background: rgb(var(--c-bg-rgb) / 0.85); border: 2px solid var(--c-frame); border-radius: 2px;
+  padding: 0.35rem 0.6rem; min-width: 0;
+}
+.ss-input:focus-visible { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 2px rgb(var(--c-accent-rgb) / 0.35), 0 0 14px rgb(var(--c-accent-rgb) / 0.35); }
+.ss-input::placeholder { color: var(--c-muted); }
+select.ss-input { cursor: pointer; }
+select.ss-input option { background: var(--c-panel); color: var(--c-text); }
+input.ss-input { flex: 1 1 14rem; }
+.ss-field { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-accent); }
+.ss-field[hidden] { display: none; }
+.select-screen__count { margin-left: auto; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); white-space: nowrap; }
+
