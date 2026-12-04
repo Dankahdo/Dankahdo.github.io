@@ -41,6 +41,8 @@ window.SITE = {
   //            "movies", "models"), instead of writing entries here. A new
   //            importer just picks a new name (see Write-ShelfData in
   //            tools/shelf-common.ps1) and its file is added to index.html.
+  //   look:    "book" makes a picture pop out as a 3D volume (cover, spine, pages)
+  //            instead of a flat picture, e.g. for manga.
   //   entries: the items on that floor. Each entry can have:
   //     { title: "RX-78-2 Gundam (HG)",          // shown on the tile and nameplate
   //       image: "assets/shelf/kits/rx78.png",  // optional PS1 texture
@@ -68,6 +70,7 @@ window.SITE = {
           image: "assets/shelf/manga.png",
           description: "Every manga I've read or am still reading, with ratings.",
           source: "manga",
+          look: "book", // covers pop out as little 3D volumes
         },
         {
           title: "Physical Manga",
@@ -77,6 +80,7 @@ window.SITE = {
           // From my manga shelf list via js/data/manga-shelf.js (see tools/manga-shelf-import.ps1);
           // pictures and scores come from the Manga list
           source: "mangaShelf",
+          look: "book",
         },
       ],
     },

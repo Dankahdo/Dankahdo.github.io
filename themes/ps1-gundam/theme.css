@@ -114,6 +114,9 @@
   --tile-label-lo: #130905;
   --holo-line-rgb: 120 235 255;   /* the picture/score hologram glitch */
   --holo-glow-rgb: 80 200 255;
+  --book-page: #efe6cf;           /* manga volumes on the pop-out: page edges, their lines, the back cover */
+  --book-page-line: #b9ab8a;
+  --book-back: #1b1626;
 
   /* The stepped walls beside the floors, one set per step */
   --wall-1-hi-rgb: 255 214 150;  --wall-1-side-rgb: 180 80 20;  --wall-1-edge-rgb: 90 30 5;

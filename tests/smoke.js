@@ -290,6 +290,13 @@
       check(`${name}: opens`, $("#shelfFloor").textContent === `B${path.length}`, $("#shelfFloor").textContent);
       await checkFloor(name, node.children ? node.children.length : pageSize);
       if (!node.children) await checkPaging(name);
+      // look: "book" floors pop pictures out as 3D volumes (five faces); others never do
+      if (!node.children) {
+        const withPic = tiles().filter((t) => t.querySelector(".shelf-tile__art img"));
+        const books = withPic.filter((t) => t.querySelectorAll(".shelf-pop .shelf-book .shelf-book__face").length === 5);
+        if (node.look === "book") check(`${name}: pictures pop out as books`, withPic.length > 0 && books.length === withPic.length, `${books.length}/${withPic.length}`);
+        else check(`${name}: no books`, !layer().querySelector(".shelf-book"));
+      }
       for (let k = 0; k < path.length; k++) {
         $("#shelfBack").click();
         await sleep(STEP);

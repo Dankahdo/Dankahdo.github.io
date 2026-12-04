@@ -147,7 +147,7 @@
         for (let i = page * ps; i < (page + 1) * ps; i++) {
           const e = entries()[i];
           const photos = e?.gallery?.length || 0;
-          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), pop: popArt(e), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
+          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), pop: popArt(e, node.look), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
         }
         el.innerHTML = html.join("");
         el.classList.remove("is-centered");

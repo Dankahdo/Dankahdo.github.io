@@ -26,18 +26,33 @@
     return `<span class="shelf-3d ${cls}"><span class="shelf-3d__spin">${sides}<span class="shelf-3d__face">${inner}</span></span></span>`;
   };
   const scoreBlock = (item) => block3d(`${+item.score}<small>/10</small>`, `shelf-score${item.score >= 9 ? " is-top" : ""}`);
+  // A floor with look: "book" (manga) shows the picture as a volume: the cover on
+  // the front, the spine on the right like a Japanese tankobon, page edges on the
+  // left and top. The spine reuses the cover (its right-hand strip, darkened)
+  // under the title, since there's no separate spine picture. A real cover fills
+  // the front; a picture of my own (often a cut-out) sits on a tinted cover instead.
+  const book3d = (item) =>
+    `<span class="shelf-book ${item.cover ? "shelf-book--cover" : "shelf-book--art"}"><span class="shelf-book__turn">
+      <span class="shelf-book__face shelf-book__back"></span>
+      <span class="shelf-book__face shelf-book__pages"></span>
+      <span class="shelf-book__face shelf-book__top"></span>
+      <span class="shelf-book__face shelf-book__spine">${shelfArt(item)}<span class="shelf-book__title">${esc(item.title)}</span></span>
+      <span class="shelf-book__face shelf-book__front">${shelfArt(item)}</span>
+    </span></span>`;
   // An entry with both a picture and a score shows both, taking turns: the CSS
   // cuts between them with a hologram glitch every 1.5s while the tile is selected
-  const popArt = (item) =>
-    item.image && item.score
-      ? `<span class="shelf-holo"><span class="shelf-holo__a">${shelfArt(item)}</span><span class="shelf-holo__b">${scoreBlock(item)}</span></span>`
+  const popArt = (item, look) => {
+    const pic = item.image && look === "book" ? book3d(item) : shelfArt(item);
+    return item.image && item.score
+      ? `<span class="shelf-holo"><span class="shelf-holo__a">${pic}</span><span class="shelf-holo__b">${scoreBlock(item)}</span></span>`
       : item.image
-        ? shelfArt(item)
+        ? pic
         : item.score
           ? scoreBlock(item)
           : item.badge
             ? block3d(esc(item.badge), "shelf-score shelf-badge")
             : block3d("?", "shelf-q");
+  };
 
   // A picture that fails to load (e.g. an AniList cover while offline) is hidden;
   // on the figure the score then takes over for good (see .shelf-holo in the CSS)
