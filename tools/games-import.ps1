@@ -22,12 +22,14 @@
 # Your own pictures go in assets/shelf/source/games/, named after the game
 # ("Shadow of the Colossus.png", "Final Fantasy+.png" for every title starting
 # with it, ".cutout" to remove a white background; same rules as the anime
-# pictures). Games without one use their cover from Wikipedia, looked up by
-# title (and year, if you wrote one). The site links to Wikipedia's image server;
-# nothing is downloaded into the project, and only the titles are sent. Lookups
-# are remembered in MISC/games/covers.json, and MISC/games/cover-matches.txt lists
-# which article each cover came from. Use -NoCovers to skip this, -RefreshCovers
-# to look everything up again.
+# pictures). Console games without one use that console's North American box
+# from the libretro-thumbnails collections on GitHub (MISC/games/boxart-matches.txt
+# lists which); anything else uses its cover from Wikipedia, looked up by title
+# (and year, if you wrote one). The site links to those image servers; nothing is
+# downloaded into the project, and only the titles are sent to Wikipedia. Lookups
+# are remembered in MISC/games/covers.json and boxart-<console>.txt, and
+# MISC/games/cover-matches.txt lists which article each Wikipedia cover came from.
+# Use -NoCovers to skip this, -RefreshCovers to look everything up again.
 param(
   [string]$List = "MISC/games.txt",
   [string]$Out = "js/data/games.js",
@@ -139,6 +141,81 @@ if (-not $NoCovers -and $games.Count) {
   Write-WikiMatches $unique $covers (Join-Path (Split-Path $CoverCache) "cover-matches.txt") "tools/games-import.ps1" "cover" "$Images/games (named after the game)"
 }
 
+# ---------- Box art for the right console (libretro-thumbnails) ----------
+# Wikipedia shows one box per game, often another console's (a GameCube or PC
+# box on the PS2 floor). The libretro-thumbnails collections on GitHub have each
+# console's own boxes, named like "Jak 3 (USA) (En,Fr).png", so a console game
+# uses its North American box from there when one matches, and Wikipedia's
+# otherwise. Each console's file list is fetched once into MISC/games/boxart-<code>.txt.
+$boxRepos = @{
+  "PS1" = "Sony_-_PlayStation"; "PS2" = "Sony_-_PlayStation_2"; "PS3" = "Sony_-_PlayStation_3"
+  "360" = "Microsoft_-_Xbox_360"; "SNES" = "Nintendo_-_Super_Nintendo_Entertainment_System"
+  "GB" = "Nintendo_-_Game_Boy"; "DS" = "Nintendo_-_Nintendo_DS"
+}
+# "Incredible Hulk, The - Ultimate Destruction (USA)" and "The Incredible Hulk:
+# Ultimate Destruction" both become "theincrediblehulkultimatedestruction"
+function Get-BoxKey($s) {
+  $s = [string]$s -replace "\.png$", "" -replace "\s*\([^)]*\)", "" # (USA), (En,Fr), (Rev 1)
+  $s = $s -replace "^(.*?), (The|A|An)\b", '$2 $1'                  # "Hulk, The - X" -> "The Hulk - X"
+  $s = $s.Normalize([Text.NormalizationForm]::FormD) -replace "\p{Mn}", "" # accents dropped
+  $s.ToLowerInvariant() -replace "[^\p{L}\p{N}]", ""
+}
+$boxArt = @{}
+$boxLines = @()
+if (-not $NoCovers -and $games.Count) {
+  $dir = Split-Path (Resolve-SitePath $CoverCache)
+  foreach ($code in @($games | ForEach-Object Console | Sort-Object -Unique)) {
+    $repo = $boxRepos[$code]
+    if (-not $repo) { continue }
+    $listFile = Join-Path $dir "boxart-$code.txt"
+    if ($RefreshCovers -or -not (Test-Path $listFile)) {
+      Write-Host "Fetching the $code box art list..."
+      try {
+        # GitHub sometimes answers a big tree with a 500 on the first try
+        $tree = $null
+        foreach ($try in 1..3) {
+          try { $tree = Invoke-RestMethod "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/HEAD?recursive=1" -UserAgent "shelf-games-import"; break }
+          catch { if ($try -eq 3) { throw }; Start-Sleep -Seconds 5 }
+        }
+        $names = @($tree.tree | Where-Object { $_.path -like "Named_Boxarts/*.png" } | ForEach-Object { $_.path.Substring(14) })
+        [IO.File]::WriteAllLines($listFile, [string[]]$names, (New-Object Text.UTF8Encoding $false))
+      } catch { Write-Warning "couldn't fetch the $code box art list ($($_.Exception.Message)); using Wikipedia covers"; continue }
+    }
+    # Skip demos and prototypes; prefer the USA box, then a worldwide one, then any
+    $index = @{}
+    foreach ($n in [IO.File]::ReadAllLines($listFile, [Text.Encoding]::UTF8)) {
+      if ($n -match "\((Demo|Beta|Proto|Sample|Kiosk)[^)]*\)") { continue }
+      $rankNo = if ($n -match "\(USA") { 0 } elseif ($n -match "\(World") { 1 } elseif ($n -match "\(Canada") { 2 } else { 3 }
+      # Licensed games often carry the licensor first ("Nickelodeon SpongeBob
+      # SquarePants - ...", "Disney-Pixar Finding Nemo"): file them under both names
+      $short = $n -replace "^(Nickelodeon|Disney-Pixar|Disney's|Disney|DreamWorks|Walt Disney Pictures Presents|Cartoon Network) ", ""
+      foreach ($k in @(Get-BoxKey $n) + @(if ($short -ne $n) { Get-BoxKey $short })) {
+        $best = $index[$k]
+        if (-not $best -or $rankNo -lt $best.Rank -or ($rankNo -eq $best.Rank -and $n.Length -lt $best.Name.Length)) {
+          $index[$k] = @{ Rank = $rankNo; Name = $n }
+        }
+      }
+    }
+    foreach ($g in @($games | Where-Object { $_.Console -eq $code })) {
+      # The title, else the Wikipedia article it was matched to (forced or found)
+      $page = $covers[$g.Key].page
+      $hit = $null
+      foreach ($cand in @($g.Name, $g.Wiki, $page)) {
+        if ($cand -and -not $hit) { $hit = $index[(Get-BoxKey ($cand -replace "\s*\(video game\)$", ""))] }
+      }
+      if ($hit) {
+        $boxArt[$g.Key] = "https://raw.githubusercontent.com/libretro-thumbnails/$repo/HEAD/Named_Boxarts/" + [uri]::EscapeDataString($hit.Name).Replace("%2C", ",")
+        $boxLines += "[$code] $($g.Key)  ->  $($hit.Name)"
+      } else {
+        $boxLines += "[$code] $($g.Key)  ->  no $code box art, using Wikipedia's cover"
+      }
+    }
+  }
+  $boxFile = Join-Path $dir "boxart-matches.txt"
+  [IO.File]::WriteAllLines($boxFile, [string[]](@("# Written by tools/games-import.ps1: which libretro-thumbnails box each game uses.") + ($boxLines | Sort-Object)), (New-Object Text.UTF8Encoding $false))
+  Write-Host "  $($boxArt.Count) games use their own console's box (see MISC\games\boxart-matches.txt)"
+}
+
 # ---------- Build each console's list ----------
 $lists = [ordered]@{}
 foreach ($c in $consoles.Keys) { $lists[(Get-ListName $c)] = @() } # every known console, even empty
@@ -152,7 +229,8 @@ foreach ($grp in $byConsole) {
     $e = [ordered]@{ title = $g.Name }
     if (-not (Set-Picture $e "games" $null $g.Name)) {
       $p = $covers[$g.Key]
-      if ($p -and $p.img -ne "-") { $e.image = $p.img; $e.cover = $true }
+      if ($boxArt[$g.Key]) { $e.image = $boxArt[$g.Key]; $e.cover = $true }
+      elseif ($p -and $p.img -ne "-") { $e.image = $p.img; $e.cover = $true }
     }
     $bits = @()
     if ($g.Status) { $bits += $g.Status }
