@@ -117,6 +117,50 @@
   --book-page: #efe6cf;           /* manga volumes on the pop-out: page edges, their lines, the back cover */
   --book-page-line: #b9ab8a;
   --book-back: #1b1626;
+  --disc-silver: #c9ccd6;         /* game discs on the pop-out: data side, edge, hub, sheen */
+  --disc-silver-lo: #7d8191;
+  --disc-black: #15131c;          /* PS1 discs */
+  --disc-blue: #2a3f9e;           /* PS2 discs */
+  --disc-sheen-1-rgb: 255 120 200;
+  --disc-sheen-2-rgb: 120 230 255;
+  --disc-sheen-3-rgb: 255 230 120;
+  --disc-hub-rgb: 225 230 240;
+  --cart-grey: #a9a6b3;           /* SNES cartridges on the pop-out: plastic, its light/shade, label logo */
+  --cart-grey-hi: #c4c1cc;
+  --cart-grey-lo: #77737f;
+  --cart-red: #c8202f;
+  --ps1-grey: #c4c2bc;            /* the original PlayStation under the PS1 discs: plastic, light/shade, power light */
+  --ps1-grey-hi: #dcdad4;
+  --ps1-grey-lo: #8e8c86;
+  --ps1-led: #4be060;
+  --ps1-well: #24232a;           /* the drive under the open lid */
+  --ps2-black: #1e1e26;           /* the PS2 slim under the PS2 discs: plastic, light/shade, power light, drive */
+  --ps2-black-hi: #3c3c4a;
+  --ps2-black-lo: #0a0a0e;
+  --ps2-led: #4be060;
+  --ps2-well: #121218;
+  --ds-shell: #c8202c;            /* the open DS Lite under the DS games: red plastic, light/shade, keys, screens, light */
+  --ds-shell-hi: #ec4a52;
+  --ds-shell-lo: #6e0e16;
+  --ds-key: #2a2a30;
+  --ds-ink: #1a0a0e;
+  --ds-glass: #101318;
+  --ds-led: #4be060;
+  --ds-ui-rgb: 120 200 255;
+  --snes-purple: #6b55b8;         /* the SNES console's switches and eject button */
+  --snes-purple-lo: #3f2f78;
+  --tv-shell: #34303f;            /* the anime CRT on the pop-out: plastic, light/shade, knobs, antenna, OSD, glass */
+  --tv-shell-hi: #4b4659;
+  --tv-shell-lo: #1b1922;
+  --tv-knob: #8a8698;
+  --tv-antenna: #c9ccd6;
+  --tv-osd-rgb: 110 255 160;
+  --tv-glass-rgb: 205 230 255;
+  --proj-body: #3a3742;           /* the movie projector on the pop-out: body, light/shade, reels, its light */
+  --proj-body-hi: #57525f;
+  --proj-body-lo: #1d1b22;
+  --proj-reel: #a6a3b1;
+  --proj-light-rgb: 255 238 196;
 
   /* The stepped walls beside the floors, one set per step */
   --wall-1-hi-rgb: 255 214 150;  --wall-1-side-rgb: 180 80 20;  --wall-1-edge-rgb: 90 30 5;

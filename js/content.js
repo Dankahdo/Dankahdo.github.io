@@ -42,7 +42,17 @@ window.SITE = {
   //            importer just picks a new name (see Write-ShelfData in
   //            tools/shelf-common.ps1) and its file is added to index.html.
   //   look:    "book" makes a picture pop out as a 3D volume (cover, spine, pages)
-  //            instead of a flat picture, e.g. for manga.
+  //            instead of a flat picture, e.g. for manga. "disc" makes it a game
+  //            disc with the cover on its label; "disc black" / "disc blue" colour
+  //            the data side like PS1 / PS2 discs; "ps1" is that black disc floating
+  //            over an original PlayStation, "ps2" the blue one over a PS2 slim. "cart" makes it an SNES cartridge,
+  //            "snes" that cartridge in an SNES console. "tv" plays it on a CRT,
+  //            with the score swapping in on the screen. "projector" keeps the
+  //            picture as is and adds a film projector shining onto it. "ds"
+  //            shows the cover on an open DS Lite, the score on its touch screen.
+  //            The first word picks the look, a second is a variant of it. A
+  //            misspelt look shows the plain picture and warns in the console.
+  //            The looks are listed in LOOKS in js/app/shelf/looks.js.
   //   entries: the items on that floor. Each entry can have:
   //     { title: "RX-78-2 Gundam (HG)",          // shown on the tile and nameplate
   //       image: "assets/shelf/kits/rx78.png",  // optional PS1 texture
@@ -63,6 +73,7 @@ window.SITE = {
           description: "Every series and film I've watched, with ratings and what I'm on right now.",
           // Imported from AniList into js/data/anilist.js (see tools/anilist-import.ps1)
           source: "anime",
+          look: "tv", // plays on a little CRT
         },
         {
           title: "Manga",
@@ -91,6 +102,7 @@ window.SITE = {
       description: "Films and series I love, rewatch, or think you should see.",
       // Imported from Letterboxd into js/data/letterboxd.js (see tools/letterboxd-import.ps1)
       source: "movies",
+      look: "projector", // the poster is thrown onto the tile by a little film projector
     },
     {
       title: "Model Kit Collection",
@@ -109,13 +121,13 @@ window.SITE = {
       // js/data/games.js (see tools/games-import.ps1). Each console shows its
       // badge as a 3D block until it gets an image.
       children: [
-        { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1" },
-        { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2" },
-        { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3" },
-        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360" },
-        { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES" },
+        { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1", look: "ps1" },
+        { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2", look: "ps2" },
+        { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3", look: "disc" },
+        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "disc" },
+        { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES", look: "snes" },
         { title: "Game Boy", short: "Game Boy", badge: "GB", image: "assets/shelf/gameboy.png", description: "Games on the Game Boy.", source: "gamesGB" },
-        { title: "Nintendo DS", short: "DS", badge: "DS", image: "assets/shelf/ds.png", description: "Games on the Nintendo DS.", source: "gamesDS" },
+        { title: "Nintendo DS", short: "DS", badge: "DS", image: "assets/shelf/ds.png", description: "Games on the Nintendo DS.", source: "gamesDS", look: "ds" },
         { title: "Steam", short: "Steam", badge: "PC", image: "assets/shelf/steam.png", description: "Games in my Steam library.", source: "gamesSteam" },
       ],
     },

@@ -1,0 +1,844 @@
+/* shelf-looks.css: the "looks" a floor can give its pop-out figures (look: in
+   content.js; markup in js/app/shelf/looks.js): manga volumes, game discs, SNES
+   carts and console, the anime CRT, the movie projector, the PS1 and PS2 slim.
+   Loaded right after shelf-tiles.css, which has the pop-out figure itself, the
+   3D score block and the picture/score hologram swap these build on.
+
+   How they're built:
+   - Each 3D object is a box of flat faces placed with translateZ/rotateX/rotateY
+     inside preserve-3d containers, faces with backface-visibility: hidden.
+   - filter, opacity < 1, clip-path and mask flatten 3D, so they only go on
+     leaves (faces, pictures), never on a box.
+   - The ps1-jitter animation owns `transform` on the outer elements, so any
+     other motion there uses the separate translate/rotate/scale properties.
+   - Loops that must stay in step share one duration.
+   - Every animation has a reduced-motion rule; colours are theme tokens only.
+   - Only the selected tile has a figure (screen.js builds it on selection), so
+     these animations run for one tile at a time and start from the beginning. */
+/* A manga volume (floors with look: "book"): a real box of five faces, turned so
+   the spine on the right faces the camera, swaying a little like the score
+   blocks. Filters sit on the faces' pictures (leaves), never on the box, which
+   would flatten it. --bh is the height; tankobon are about 0.7 as wide and
+   a seventh as thick. */
+.shelf-book {
+  --bh: clamp(72px, 13vw, 150px); --bw: calc(var(--bh) * 0.7); --bd: calc(var(--bh) * 0.15);
+  display: block; width: var(--bw); height: var(--bh); transform-style: preserve-3d;
+  animation: ps1-jitter 0.45s steps(1) infinite;
+}
+.shelf-book__turn {
+  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: ss-book-sway 3.2s ease-in-out infinite alternate;
+}
+/* One end shows off the spine, the other swings just past face-on so the
+   white page edges peek out on the left */
+@keyframes ss-book-sway {
+  from { transform: rotateY(-38deg); }
+  to { transform: rotateY(18deg); }
+}
+.shelf-book__face { position: absolute; display: block; overflow: hidden; backface-visibility: hidden; }
+.shelf-book__front, .shelf-book__back { inset: 0; }
+.shelf-book__front {
+  transform: translateZ(calc(var(--bd) / 2));
+  box-shadow: 0 0 0 1px rgb(var(--c-ink-rgb) / 0.5), 0 0 14px var(--tint);
+  /* the tile's own backdrop, for pictures that don't fill the cover */
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tint) 75%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--c-well-mid), var(--c-well-lo));
+}
+.shelf-pop__icon .shelf-book--art .shelf-book__front .ps1-tex { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
+.shelf-book__back { transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); background: var(--book-back); }
+/* The pictures fill their face (the cover is cropped to the volume's shape) */
+.shelf-pop__icon .shelf-book .ps1-tex {
+  width: 100%; height: 100%; max-width: none; object-fit: cover; animation: none; filter: none;
+}
+/* Spine, on the right: the cover's right edge, darkened, with the title down it */
+.shelf-book__spine {
+  top: 0; left: calc(50% - var(--bd) / 2); width: var(--bd); height: 100%;
+  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 60%, var(--book-back)), var(--book-back));
+}
+.shelf-pop__icon .shelf-book__spine .ps1-tex { position: absolute; inset: 0; object-position: 100% 50%; filter: brightness(0.5) saturate(1.3); }
+/* A cut-out's edge is mostly empty: the spine keeps its tint and just the title */
+.shelf-book--art .shelf-book__spine .ps1-tex { display: none; }
+.shelf-book__title {
+  position: absolute; inset: 6% 0; display: flex; align-items: center; justify-content: flex-start;
+  writing-mode: vertical-rl; overflow: hidden; white-space: nowrap;
+  font-family: var(--font-ui); font-size: calc(var(--bd) * 0.55); line-height: 1; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--c-white);
+  text-shadow: 1px 1px 0 var(--c-ink), -1px -1px 0 var(--c-ink);
+}
+/* Page edges, on the left and on top: cream paper with fine lines */
+.shelf-book__pages {
+  top: 1.5%; left: calc(50% - var(--bd) / 2); width: var(--bd); height: 97%;
+  transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2 - 1px));
+  background: repeating-linear-gradient(90deg, var(--book-page) 0 2px, var(--book-page-line) 2px 3px);
+}
+.shelf-book__top {
+  left: 0; top: calc(50% - var(--bd) / 2); width: 98%; height: var(--bd);
+  transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 1px));
+  background: repeating-linear-gradient(180deg, var(--book-page) 0 2px, var(--book-page-line) 2px 3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-book, .shelf-book__turn { animation: none; }
+  .shelf-book__turn { transform: rotateY(-26deg); }
+}
+
+/* A game disc (floors with look: "disc"): the box art printed on the label side,
+   the data side on the back, and five thin layers between them for an edge.
+   Every face has the centre hole cut out with a mask; that's fine on the faces
+   (leaves), never on the spinning box. --dd is the diameter. */
+.shelf-disc {
+  --dd: clamp(84px, 13vw, 150px); --disc-data: var(--disc-silver);
+  display: block; width: var(--dd); height: var(--dd); transform-style: preserve-3d;
+  animation: ps1-jitter 0.45s steps(1) infinite;
+}
+.shelf-disc--black { --disc-data: var(--disc-black); }
+.shelf-disc--blue { --disc-data: var(--disc-blue); }
+/* Two motions on two boxes: the outer one sways like the other pickups, the
+   inner one now and then spins the disc a full turn around its centre hole,
+   like it's in a drive */
+.shelf-disc__spin, .shelf-disc__whirl { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.shelf-disc__spin { animation: ss-disc-sway 3.2s ease-in-out infinite alternate; }
+.shelf-disc__whirl { animation: ss-disc-whirl 6s ease-in-out infinite; }
+@keyframes ss-disc-sway {
+  from { transform: rotateY(-28deg); }
+  to { transform: rotateY(18deg); }
+}
+@keyframes ss-disc-whirl {
+  0%, 65% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.shelf-disc__face {
+  position: absolute; inset: 0; display: block; border-radius: 50%; overflow: hidden;
+  -webkit-mask: radial-gradient(circle, transparent 0 7%, var(--c-ink) 7.6%);
+  mask: radial-gradient(circle, transparent 0 7%, var(--c-ink) 7.6%);
+}
+.shelf-disc__edge { transform: translateZ(calc(var(--k) * 0.7px)); background: var(--disc-silver-lo); }
+.shelf-disc__front, .shelf-disc__back { backface-visibility: hidden; }
+/* Label side: a thin silver rim around the print, and the clear hub in the middle */
+.shelf-disc__front { transform: translateZ(1.8px); background: var(--disc-silver); }
+.shelf-pop__icon .shelf-disc .ps1-tex {
+  position: absolute; inset: 3%; width: 94%; height: 94%; max-width: none; border-radius: 50%;
+  object-fit: cover; animation: none; filter: none;
+}
+.shelf-disc__front::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle,
+    transparent 0 7%, rgb(var(--disc-hub-rgb) / 0.9) 7.5% 9%, rgb(var(--disc-hub-rgb) / 0.35) 9.5% 17%,
+    rgb(var(--disc-hub-rgb) / 0.75) 17.5% 18.5%, transparent 19%);
+}
+/* Data side: the hub, then the disc's colour with a rainbow sheen across it */
+.shelf-disc__back {
+  transform: rotateY(180deg) translateZ(1.8px);
+  background:
+    conic-gradient(from 30deg, transparent, rgb(var(--disc-sheen-1-rgb) / 0.45) 8%, transparent 18%,
+      rgb(var(--disc-sheen-2-rgb) / 0.45) 30%, transparent 42% 55%, rgb(var(--disc-sheen-3-rgb) / 0.4) 68%, transparent 80%),
+    radial-gradient(circle, var(--disc-silver) 0 19%, var(--disc-silver-lo) 19.5% 21%, var(--disc-data) 21.5% 97%, var(--disc-silver-lo) 98%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-disc, .shelf-disc__spin, .shelf-disc__whirl { animation: none; }
+  .shelf-disc__spin { transform: rotateY(-22deg); }
+}
+
+/* An SNES cartridge (floors with look: "cart"): a grey box of five faces
+   (no underside; the camera never sees it), swaying like the other pickups.
+   The front carries the grooved sides, the label with the box art and the
+   red logo strip, and the recessed grip. --cw is the width. */
+.shelf-cart {
+  --cw: clamp(80px, 12vw, 140px); --ch: calc(var(--cw) * 0.8); --cd: calc(var(--cw) * 0.15);
+  display: block; width: var(--cw); height: var(--ch); transform-style: preserve-3d;
+  animation: ps1-jitter 0.45s steps(1) infinite;
+}
+.shelf-cart__turn {
+  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: ss-cart-sway 3.2s ease-in-out infinite alternate;
+}
+@keyframes ss-cart-sway {
+  from { transform: rotateY(-30deg); }
+  to { transform: rotateY(20deg); }
+}
+.shelf-cart__face { position: absolute; display: block; backface-visibility: hidden; }
+/* Horizontal grooves, as on the cart's sides */
+.shelf-cart__left, .shelf-cart__right, .shelf-cart__front {
+  --grooves: repeating-linear-gradient(180deg, var(--cart-grey-hi) 0 2px, var(--cart-grey-lo) 2px 3px, var(--cart-grey) 3px 6px);
+}
+.shelf-cart__front {
+  inset: 0; transform: translateZ(calc(var(--cd) / 2)); border-radius: 3px 3px 2px 2px;
+  background:
+    linear-gradient(180deg, rgb(var(--c-white-rgb) / 0.14), transparent 45%),
+    linear-gradient(90deg, transparent 9%, var(--cart-grey) 9% 91%, transparent 91%),
+    var(--grooves);
+  box-shadow: inset 0 0 0 1px var(--cart-grey-lo);
+}
+.shelf-cart__back {
+  inset: 0; transform: rotateY(180deg) translateZ(calc(var(--cd) / 2)); border-radius: 3px;
+  background: linear-gradient(180deg, var(--cart-grey), var(--cart-grey-lo));
+}
+.shelf-cart__left, .shelf-cart__right {
+  top: 0; left: calc(50% - var(--cd) / 2); width: var(--cd); height: 100%; background: var(--grooves);
+}
+.shelf-cart__left { transform: rotateY(-90deg) translateZ(calc(var(--cw) / 2)); }
+.shelf-cart__right { transform: rotateY(90deg) translateZ(calc(var(--cw) / 2)); }
+.shelf-cart__top, .shelf-cart__bottom { left: 0; top: calc(50% - var(--cd) / 2); width: 100%; height: var(--cd); }
+.shelf-cart__top {
+  transform: rotateX(90deg) translateZ(calc(var(--ch) / 2));
+  background: linear-gradient(180deg, var(--cart-grey-hi), var(--cart-grey));
+}
+/* The connector end (seen when the cart is turned over): a dark slot with gold pins */
+.shelf-cart__bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2));
+  background:
+    linear-gradient(180deg, transparent 30%, var(--c-ink) 30% 70%, transparent 70%) 12% 0 / 76% 100% no-repeat,
+    var(--cart-grey-lo);
+}
+.shelf-cart__bottom::after {
+  content: ""; position: absolute; left: 15%; right: 15%; top: 40%; bottom: 40%;
+  background: repeating-linear-gradient(90deg, var(--c-gold-deep) 0 1px, transparent 1px 3px);
+}
+/* The label: a black frame around the box art, with the red logo strip on its right */
+.shelf-cart__label {
+  position: absolute; top: 6%; left: 15%; width: 70%; height: 47%; overflow: hidden;
+  background: var(--c-ink); border-radius: 2px; box-shadow: 0 1px 0 rgb(var(--c-white-rgb) / 0.3);
+}
+.shelf-pop__icon .shelf-cart .ps1-tex {
+  position: absolute; top: 5%; left: 4%; width: 76%; height: 90%; max-width: none;
+  object-fit: cover; animation: none; filter: none;
+}
+.shelf-cart__logo {
+  position: absolute; right: 5%; bottom: 8%; width: 10%; height: 42%;
+  background: var(--cart-red); border-radius: 1px;
+}
+/* The recessed grip under the label, split in three like the real one */
+.shelf-cart__grip {
+  position: absolute; left: 24%; bottom: 9%; width: 52%; height: 30%; border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 32.5%, var(--cart-grey-lo) 32.5% 33.5%, transparent 33.5% 66.5%, var(--cart-grey-lo) 66.5% 67.5%, transparent 67.5%),
+    linear-gradient(180deg, var(--cart-grey-lo), var(--cart-grey) 35%);
+  box-shadow: inset 0 2px 3px rgb(var(--c-ink-rgb) / 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-cart, .shelf-cart__turn { animation: none; }
+  .shelf-cart__turn { transform: rotateY(34deg); }
+}
+
+/* The cart in an SNES (look: "snes"), shaped like a North American console:
+   200 mm wide, 242 deep, 72 tall. The cart is drawn a bit bigger than its real
+   120 mm (0.75 of the width, not 0.6) so its label reads; the console stays
+   small enough to leave the title on the tile showing. The console lies on the
+   tile (its depth runs along the tile, centred on it) and the cart stands in
+   its slot, sunk --ins deep; the console's top and front hide the sunk part.
+   The box is tall enough for the cart pulled out, so it never covers the name. */
+.shelf-snes {
+  --sw: clamp(52px, 7vw, 80px);
+  --sh: calc(var(--sw) * 0.36); --sd: calc(var(--sw) * 1.21);
+  --scw: calc(var(--sw) * 0.75); --sch: calc(var(--scw) * 0.8); --scd: calc(var(--scw) * 0.15);
+  --ins: calc(var(--sch) * 0.4); --pull: calc(var(--sch) * 0.55); --slot-z: calc(var(--sw) * -0.08);
+  display: block; width: var(--sw); height: calc(var(--sh) + var(--sch) - var(--ins) + var(--pull));
+  transform-style: preserve-3d; animation: ps1-jitter 0.45s steps(1) infinite;
+  /* set back on the tile, so its front stops short of the title at the tile's foot
+     (translate, since the jitter animates transform) */
+  translate: 0 0 calc(var(--sd) * -0.32);
+}
+.shelf-snes__turn {
+  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: ss-cart-sway 3.2s ease-in-out infinite alternate;
+}
+.shelf-snes__body { position: absolute; left: 0; bottom: 0; width: var(--sw); height: var(--sh); transform-style: preserve-3d; }
+.shelf-snes__face { position: absolute; display: block; backface-visibility: hidden; }
+.shelf-snes__front, .shelf-snes__back { inset: 0; }
+.shelf-snes__front {
+  transform: translateZ(calc(var(--sd) / 2));
+  background: linear-gradient(180deg, var(--cart-grey-hi), var(--cart-grey) 30%, var(--cart-grey-lo));
+}
+.shelf-snes__back { transform: rotateY(180deg) translateZ(calc(var(--sd) / 2)); background: var(--cart-grey-lo); }
+.shelf-snes__left, .shelf-snes__right {
+  top: 0; left: calc((var(--sw) - var(--sd)) / 2); width: var(--sd); height: 100%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, rgb(var(--c-ink-rgb) / 0.12) 6px 7px),
+    linear-gradient(180deg, var(--cart-grey), var(--cart-grey-lo));
+}
+.shelf-snes__left { transform: rotateY(-90deg) translateZ(calc(var(--sw) / 2)); }
+.shelf-snes__right { transform: rotateY(90deg) translateZ(calc(var(--sw) / 2)); }
+/* The top: lighter, with a darker raised band at the back like the real one.
+   Its local y runs from the back (0) to the front (--sd). */
+.shelf-snes__top {
+  left: 0; top: calc((var(--sh) - var(--sd)) / 2); width: 100%; height: var(--sd);
+  transform: rotateX(90deg) translateZ(calc(var(--sh) / 2));
+  background: linear-gradient(180deg, var(--cart-grey) 0 22%, var(--cart-grey-lo) 22% 23%, var(--cart-grey-hi) 23%);
+}
+.shelf-snes__slot {
+  position: absolute; left: calc((var(--sw) - var(--scw) * 1.12) / 2); width: calc(var(--scw) * 1.12);
+  top: calc(var(--sd) / 2 + var(--slot-z) - var(--scd) * 0.9); height: calc(var(--scd) * 1.8);
+  background: var(--c-ink); border-radius: 2px; box-shadow: 0 0 0 2px var(--cart-grey-lo);
+}
+.shelf-snes__switch, .shelf-snes__eject {
+  position: absolute; border-radius: 2px;
+  background: linear-gradient(180deg, var(--snes-purple), var(--snes-purple-lo));
+  box-shadow: 0 0 0 1px var(--snes-purple-lo);
+}
+.shelf-snes__switch { top: 66%; width: 13%; height: 7%; }
+.shelf-snes__switch--power { left: 12%; }
+.shelf-snes__switch--reset { right: 12%; }
+.shelf-snes__eject { top: calc(var(--sd) / 2 + var(--slot-z) + var(--scd) * 1.6); left: 43%; width: 14%; height: 6%; }
+/* Front: two controller ports and the power light */
+.shelf-snes__port {
+  position: absolute; bottom: 22%; width: 13%; height: 34%; border-radius: 2px;
+  background: var(--cart-grey-lo); box-shadow: inset 0 0 0 2px rgb(var(--c-ink-rgb) / 0.35);
+}
+.shelf-snes__port:nth-child(1) { left: 28%; }
+.shelf-snes__port:nth-child(2) { left: 46%; }
+.shelf-snes__led {
+  position: absolute; left: 14%; top: 34%; width: 4%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--cart-red); box-shadow: 0 0 5px var(--cart-red);
+  animation: ss-snes-led 14s step-end infinite;
+}
+/* The cart in the slot, scaled to the console; it rides the console's sway
+   instead of swaying on its own */
+.shelf-snes__cart {
+  position: absolute; left: calc((var(--sw) - var(--scw)) / 2); bottom: calc(var(--sh) - var(--ins));
+  width: var(--scw); height: var(--sch); transform-style: preserve-3d;
+  transform: translateZ(var(--slot-z));
+  animation: ss-snes-pull 14s ease-in-out infinite;
+}
+.shelf-snes .shelf-cart { --cw: var(--scw); animation: none; }
+/* While it's upside down the cart also tips its connector end toward the camera,
+   the way you'd hold it to blow into it (in step with ss-snes-pull) */
+.shelf-snes .shelf-cart__turn { animation: ss-snes-tilt 14s ease-in-out infinite; transform: none; }
+@keyframes ss-snes-tilt {
+  0%, 68% { transform: rotateX(0deg); }
+  72%, 79.5% { transform: rotateX(-42deg); }
+  83%, 100% { transform: rotateX(0deg); }
+}
+/* Two pulls per loop. The first: up, held, back in with a little click. The
+   second: up higher, turned upside down so the connector faces up, a few quick
+   shakes (blowing the dust out), turned back and pushed in. translate/rotate
+   are their own properties, so they add to the slot's translateZ. */
+@keyframes ss-snes-pull {
+  0%, 31% { translate: 0 0; rotate: z 0deg; }
+  35%, 41% { translate: 0 calc(var(--pull) * -1); rotate: z 0deg; }
+  45% { translate: 0 0; }
+  46.5% { translate: 0 calc(var(--sw) * -0.02); }
+  48%, 64% { translate: 0 0; rotate: z 0deg; }
+  68% { translate: 0 calc(var(--pull) * -1.15); rotate: z 0deg; }
+  72% { translate: 0 calc(var(--pull) * -1.15); rotate: z 180deg; }
+  73.5% { translate: calc(var(--sw) * -0.03) calc(var(--pull) * -1.15); rotate: z 180deg; }
+  75% { translate: calc(var(--sw) * 0.03) calc(var(--pull) * -1.15); rotate: z 180deg; }
+  76.5% { translate: calc(var(--sw) * -0.03) calc(var(--pull) * -1.15); rotate: z 180deg; }
+  78% { translate: calc(var(--sw) * 0.03) calc(var(--pull) * -1.15); rotate: z 180deg; }
+  79.5% { translate: 0 calc(var(--pull) * -1.15); rotate: z 180deg; }
+  84% { translate: 0 calc(var(--pull) * -1.15); rotate: z 360deg; }
+  87% { translate: 0 calc(var(--pull) * -1); rotate: z 360deg; }
+  91% { translate: 0 0; rotate: z 360deg; }
+  92.5% { translate: 0 calc(var(--sw) * -0.02); rotate: z 360deg; }
+  94%, 100% { translate: 0 0; rotate: z 360deg; }
+}
+/* The power light is out while the cart is */
+@keyframes ss-snes-led {
+  0% { opacity: 1; }
+  33% { opacity: 0.15; }
+  46% { opacity: 1; }
+  66% { opacity: 0.15; }
+  92% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-snes, .shelf-snes__turn, .shelf-snes__cart, .shelf-snes__led, .shelf-snes .shelf-cart__turn { animation: none; }
+  .shelf-snes__turn { transform: rotateY(34deg); }
+}
+
+/* The PS1 disc over an original PlayStation (look: "ps1"). The real console is
+   270 mm wide to the disc's 120, which would shrink the disc to nothing, so the
+   console is drawn about the disc's width (--xw) and the disc keeps about its
+   usual size, floating just above the lid. The console lies on the tile, centred
+   under the disc and turned a little (--x-turn).
+   Everything is sized from --xw by these factors, and what depends on them is
+   worked out from them, so changing one keeps the rest in step:
+     --x-tall, --x-deep   the console's height and depth
+     --x-well             the drive's diameter, as a share of the depth
+     --x-disc             the disc's diameter
+     --x-fit              the disc's scale when it lies in the drive (derived) */
+.shelf-ps1 {
+  --xw: clamp(78px, 11.5vw, 134px);
+  --x-tall: 0.22; --x-deep: 0.7; --x-well: 0.8; --x-disc: 1.12; --x-turn: -16deg;
+  --xh: calc(var(--xw) * var(--x-tall)); --xd: calc(var(--xw) * var(--x-deep));
+  --x-fit: calc(var(--x-well) * var(--x-deep) / var(--x-disc));
+  position: relative; display: grid; place-items: end center; transform-style: preserve-3d;
+  padding-bottom: calc(var(--xh) + var(--xw) * 0.06);
+  /* set back on the tile, disc and all, so the console's front stops short of
+     the title at the tile's foot */
+  translate: 0 0 calc(var(--xd) * -0.55);
+  /* setting it back lifts it on screen; push the name up to match */
+  margin-top: calc(var(--xd) * 0.5);
+}
+.shelf-ps1__pic { position: relative; display: grid; place-items: end center; transform-style: preserve-3d; }
+.shelf-ps1__console {
+  position: absolute; bottom: 0; left: calc(50% - var(--xw) / 2);
+  width: var(--xw); height: var(--xh); transform-style: preserve-3d;
+}
+.shelf-ps1__turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(var(--x-turn)); }
+.shelf-ps1__face { position: absolute; display: block; backface-visibility: hidden; }
+.shelf-ps1__front, .shelf-ps1__back { inset: 0; }
+.shelf-ps1__front {
+  transform: translateZ(calc(var(--xd) / 2)); border-radius: 0 0 2px 2px;
+  background: linear-gradient(180deg, var(--ps1-grey-hi), var(--ps1-grey) 30%, var(--ps1-grey-lo));
+}
+.shelf-ps1__back { transform: rotateY(180deg) translateZ(calc(var(--xd) / 2)); background: var(--ps1-grey-lo); }
+.shelf-ps1__left, .shelf-ps1__right {
+  top: 0; left: calc((var(--xw) - var(--xd)) / 2); width: var(--xd); height: 100%;
+  background: linear-gradient(180deg, var(--ps1-grey), var(--ps1-grey-lo));
+}
+.shelf-ps1__left { transform: rotateY(-90deg) translateZ(calc(var(--xw) / 2)); }
+.shelf-ps1__right { transform: rotateY(90deg) translateZ(calc(var(--xw) / 2)); }
+/* The top: vents along the back edge, the lid in the middle. Its local y runs
+   from the back (0) to the front (--xd). */
+.shelf-ps1__top {
+  left: 0; top: calc((var(--xh) - var(--xd)) / 2); width: 100%; height: var(--xd);
+  transform: rotateX(90deg) translateZ(calc(var(--xh) / 2));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3px, rgb(var(--c-ink-rgb) / 0.22) 3px 4px) 50% 4% / 56% 9% no-repeat,
+    linear-gradient(180deg, var(--ps1-grey), var(--ps1-grey-hi));
+}
+/* The drive under the open lid: a dark well with the spindle in the middle and
+   the laser beside it. The lid (the drive's size, like the real one) is hinged
+   at its back edge and stands open, leaning back past upright so nothing over the
+   drive touches it; the top face keeps 3D so it can. */
+.shelf-ps1__top { transform-style: preserve-3d; }
+.shelf-ps1__well, .shelf-ps1__lid {
+  position: absolute; left: calc(50% - var(--xd) * var(--x-well) / 2); top: calc(54% - var(--xd) * var(--x-well) / 2);
+  width: calc(var(--xd) * var(--x-well)); aspect-ratio: 1; border-radius: 50%;
+}
+.shelf-ps1__well {
+  background:
+    radial-gradient(circle at 50% 76%, rgb(var(--c-white-rgb) / 0.55) 0 3%, transparent 4%),
+    radial-gradient(circle, var(--ps1-grey-lo) 0 9%, var(--c-ink) 10% 12%, var(--ps1-well) 13% 88%, var(--ps1-grey-lo) 90%);
+  box-shadow: inset 0 0 0 1px var(--c-ink);
+}
+.shelf-ps1__lid {
+  transform-origin: 50% 0; transform: rotateX(100deg);
+  background: radial-gradient(circle, var(--ps1-grey-hi) 0 68%, var(--ps1-grey-lo) 69% 71%, var(--ps1-grey) 72%);
+  box-shadow: 0 0 0 1px var(--ps1-grey-lo);
+}
+/* The disc goes in: every 9 s the sway stops and the disc shrinks, still
+   upright and in front of the lid, to fit the drive (it's drawn far bigger than
+   the console's scale); only then does it tip flat, so its top edge never swings
+   back into the open lid. It sinks almost in, comes back up, stands and grows
+   again. rotate/translate/scale are their own properties, so the jitter keeps
+   transform. It shrinks to --x-fit, the drive's size; shrunk upright, it drops
+   by what it lost to keep its gap. */
+.shelf-ps1 .shelf-disc {
+  --dd: calc(var(--xw) * var(--x-disc));
+  --up: calc(var(--dd) * (1 - var(--x-fit)) / 2);
+  --hover: calc(var(--dd) / 2 + var(--xw) * 0.06 - var(--xw) * 0.16);
+  --sunk: calc(var(--dd) / 2 + var(--xw) * 0.06 - var(--xw) * 0.025);
+  animation: ps1-jitter 0.45s steps(1) infinite, ss-ps1-load 9s ease-in-out infinite;
+}
+.shelf-ps1 .shelf-disc__spin { animation: ss-ps1-sway 9s ease-in-out infinite; }
+@keyframes ss-ps1-load {
+  0%, 52% { rotate: x 0deg; scale: 1; translate: 0 0; }
+  60% { rotate: x 0deg; scale: var(--x-fit); translate: 0 var(--up); }
+  68% { rotate: x 90deg; scale: var(--x-fit); translate: 0 var(--hover); }
+  74%, 80% { rotate: x 90deg; scale: var(--x-fit); translate: 0 var(--sunk); }
+  86% { rotate: x 90deg; scale: var(--x-fit); translate: 0 var(--hover); }
+  92% { rotate: x 0deg; scale: var(--x-fit); translate: 0 var(--up); }
+  98%, 100% { rotate: x 0deg; scale: 1; translate: 0 0; }
+}
+@keyframes ss-ps1-sway {
+  0%, 100% { transform: rotateY(-24deg); }
+  14% { transform: rotateY(16deg); }
+  28% { transform: rotateY(-24deg); }
+  42% { transform: rotateY(16deg); }
+  50%, 98% { transform: rotateY(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-ps1 .shelf-disc, .shelf-ps1 .shelf-disc__spin { animation: none; }
+}
+.shelf-ps1__btn {
+  position: absolute; border-radius: 50%; aspect-ratio: 1; translate: -50% -50%;
+  background: radial-gradient(circle at 40% 35%, var(--ps1-grey-hi), var(--ps1-grey-lo));
+  box-shadow: 0 0 0 1px var(--ps1-grey-lo), 0 1px 0 rgb(var(--c-ink-rgb) / 0.35);
+}
+.shelf-ps1__btn--reset { left: 8%; top: 30%; width: 6%; }
+.shelf-ps1__btn--power { left: 8%; top: 66%; width: 8%; }
+.shelf-ps1__btn--open { left: 91%; top: 36%; width: 10%; }
+.shelf-ps1__led {
+  position: absolute; left: 14%; top: 66%; width: 2.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: var(--ps1-led); box-shadow: 0 0 4px var(--ps1-led);
+}
+/* Front: the two controller ports, memory card slots above them */
+.shelf-ps1__port {
+  position: absolute; bottom: 18%; width: 15%; height: 30%; border-radius: 2px;
+  background: rgb(var(--c-ink-rgb) / 0.55); box-shadow: 0 0 0 1px var(--ps1-grey-lo);
+}
+.shelf-ps1__port::before {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: 150%; height: 40%; border-radius: 1px;
+  background: rgb(var(--c-ink-rgb) / 0.5);
+}
+.shelf-ps1__port:nth-child(1) { left: 28%; }
+.shelf-ps1__port:nth-child(2) { left: 57%; }
+
+/* The PS2 disc over a PS2 slim (look: "ps2", .shelf-ps1--slim): the PS1 set-up
+   and disc animation as they are, with a black slim instead (230 x 152 x 28 mm:
+   thinner and a little shallower); its colours rebind the PS1's tokens.
+   The top is split by a raised strip (--bar, from the left) into a fixed panel
+   and, on the right, the lid over the drive, hinged at the back and open like the
+   PS1's. The drive is centred in the lid's part (--x-drive of the way across the
+   top), so the console is moved left, and back, by that offset turned by --x-turn
+   (cos/sin), which puts the drive right under the disc. The drive is a bit bigger
+   (--x-well) for the shallower box. The front: memory card slots over controller ports on the left,
+   a groove along it, the round open button, three vent grilles, reset and the light. */
+.shelf-ps1--slim {
+  --x-tall: 0.13; --x-deep: 0.66; --x-well: 0.84; --x-drive: 0.71; --bar: 37%;
+  --ps1-grey: var(--ps2-black); --ps1-grey-hi: var(--ps2-black-hi); --ps1-grey-lo: var(--ps2-black-lo);
+  --ps1-led: var(--ps2-led); --ps1-well: var(--ps2-well);
+}
+.shelf-ps1--slim .shelf-ps1__console {
+  left: calc(50% - var(--xw) / 2 - var(--xw) * (var(--x-drive) - 0.5) * cos(var(--x-turn)));
+  translate: 0 0 calc(var(--xw) * (var(--x-drive) - 0.5) * sin(var(--x-turn)));
+}
+.shelf-ps1--slim .shelf-ps1__top { background: linear-gradient(180deg, var(--ps1-grey), var(--ps1-grey-hi)); }
+.shelf-ps1__bar {
+  position: absolute; left: var(--bar); top: 0; width: 6%; height: 100%;
+  background: linear-gradient(90deg, var(--ps1-grey-lo), var(--ps1-grey-hi) 30%, var(--ps1-grey) 70%, var(--ps1-grey-lo));
+}
+.shelf-ps1--slim .shelf-ps1__well {
+  left: calc(var(--xw) * var(--x-drive) - var(--xd) * var(--x-well) / 2); top: calc(50% - var(--xd) * var(--x-well) / 2);
+}
+.shelf-ps1--slim .shelf-ps1__lid {
+  left: calc(var(--bar) + 6%); top: 0; width: calc(100% - var(--bar) - 6.5%); height: 100%; aspect-ratio: auto; border-radius: 0 3px 3px 0;
+  background: linear-gradient(160deg, var(--ps1-grey-hi), var(--ps1-grey) 45%, var(--ps1-grey-lo));
+  box-shadow: 0 0 0 1px rgb(var(--c-white-rgb) / 0.1);
+}
+.shelf-ps1--slim .shelf-ps1__front {
+  border-radius: 0 0 3px 3px;
+  background:
+    linear-gradient(180deg, transparent 46%, rgb(var(--c-ink-rgb) / 0.6) 46% 54%, transparent 54%),
+    linear-gradient(180deg, var(--ps1-grey-hi), var(--ps1-grey) 30%, var(--ps1-grey-lo));
+}
+.shelf-ps1--slim .shelf-ps1__port { bottom: 10%; width: 11%; height: 30%; }
+.shelf-ps1--slim .shelf-ps1__port::before { left: 0; right: 0; bottom: 200%; height: 55%; }
+.shelf-ps1--slim .shelf-ps1__port:nth-child(1) { left: 6%; }
+.shelf-ps1--slim .shelf-ps1__port:nth-child(2) { left: 19%; }
+.shelf-ps1__eject {
+  position: absolute; left: 57%; top: 50%; width: 4%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--ps1-grey-hi), var(--ps1-grey-lo)); box-shadow: 0 0 0 1px rgb(var(--c-white-rgb) / 0.15);
+}
+.shelf-ps1__vent {
+  position: absolute; left: 66%; width: 21%; bottom: 10%; height: 34%;
+  background: repeating-linear-gradient(90deg, rgb(var(--c-ink-rgb) / 0.85) 0 calc(33.3% - 2px), transparent calc(33.3% - 2px) 33.3%);
+}
+.shelf-ps1__reset {
+  position: absolute; right: 3%; bottom: 10%; width: 6%; height: 34%; border-radius: 1px;
+  background: var(--ps1-grey-hi); box-shadow: 0 0 0 1px var(--ps1-grey-lo);
+}
+.shelf-ps1--slim .shelf-ps1__led { left: auto; right: 4.5%; top: 25%; width: 2.5%; translate: 0 -50%; }
+/* A 90s CRT (look: "tv"): the cabinet box, the tube's narrower box behind it,
+   rabbit ears on top. Every face is placed by the same rule: centred in the
+   --tw x --th frame at size --fw x --fh, then turned and pushed out by its
+   transform. --zc is how far back the tube's centre sits. */
+.shelf-tv {
+  --tw: clamp(76px, 10vw, 120px); --th: calc(var(--tw) * 0.78); --td: calc(var(--tw) * 0.5);
+  --uw: calc(var(--tw) * 0.7); --uh: calc(var(--th) * 0.72); --ud: calc(var(--tw) * 0.3);
+  --zc: calc(var(--td) / 2 + var(--ud) / 2);
+  display: block; width: var(--tw); height: var(--th); transform-style: preserve-3d;
+  animation: ps1-jitter 0.45s steps(1) infinite;
+  /* set back on the tile so the title at its foot stays readable (translate,
+     since the jitter animates transform) */
+  translate: 0 0 calc(var(--tw) * -0.3);
+  /* room above for the antenna and the set-back, so the name floats clear of it */
+  margin-top: calc(var(--th) * 0.55);
+}
+.shelf-tv__turn {
+  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: ss-tv-sway 3.4s ease-in-out infinite alternate;
+}
+@keyframes ss-tv-sway {
+  from { transform: rotateY(-28deg); }
+  to { transform: rotateY(20deg); }
+}
+.shelf-tv__face {
+  position: absolute; display: block; backface-visibility: hidden;
+  left: calc((var(--tw) - var(--fw)) / 2); top: calc((var(--th) - var(--fh)) / 2); width: var(--fw); height: var(--fh);
+  background: linear-gradient(180deg, var(--tv-shell), var(--tv-shell-lo));
+}
+/* Cabinet */
+.shelf-tv__front, .shelf-tv__back { --fw: var(--tw); --fh: var(--th); }
+.shelf-tv__left, .shelf-tv__right { --fw: var(--td); --fh: var(--th); }
+.shelf-tv__top { --fw: var(--tw); --fh: var(--td); background: linear-gradient(180deg, var(--tv-shell-lo), var(--tv-shell-hi)); }
+.shelf-tv__front {
+  transform: translateZ(calc(var(--td) / 2)); border-radius: 4px;
+  background: linear-gradient(180deg, var(--tv-shell-hi), var(--tv-shell) 25%, var(--tv-shell-lo));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-white-rgb) / 0.08);
+}
+.shelf-tv__back { transform: rotateY(180deg) translateZ(calc(var(--td) / 2)); }
+.shelf-tv__left { transform: rotateY(-90deg) translateZ(calc(var(--tw) / 2)); }
+.shelf-tv__right { transform: rotateY(90deg) translateZ(calc(var(--tw) / 2)); }
+.shelf-tv__top { transform: rotateX(90deg) translateZ(calc(var(--th) / 2)); }
+/* The tube's housing, narrower, bulging out the back */
+.shelf-tv__tube-top { --fw: var(--uw); --fh: var(--ud); transform: translateZ(calc(var(--zc) * -1)) rotateX(90deg) translateZ(calc(var(--uh) / 2)); background: var(--tv-shell); }
+.shelf-tv__tube-left, .shelf-tv__tube-right { --fw: var(--ud); --fh: var(--uh); }
+.shelf-tv__tube-left { transform: translateZ(calc(var(--zc) * -1)) rotateY(-90deg) translateZ(calc(var(--uw) / 2)); }
+.shelf-tv__tube-right { transform: translateZ(calc(var(--zc) * -1)) rotateY(90deg) translateZ(calc(var(--uw) / 2)); }
+.shelf-tv__tube-back { --fw: var(--uw); --fh: var(--uh); transform: translateZ(calc(var(--zc) * -1)) rotateY(180deg) translateZ(calc(var(--ud) / 2)); }
+/* Rabbit ears: two rods out of a little dome on the cabinet's top */
+.shelf-tv__ears {
+  --fw: calc(var(--tw) * 0.9); --fh: calc(var(--th) * 0.75);
+  transform: translateY(calc(var(--th) / -2 - var(--fh) / 2)) translateZ(calc(var(--td) * -0.15));
+  backface-visibility: visible;
+  background: radial-gradient(50% 100% at 50% 100%, var(--tv-shell-hi) 0 12%, transparent 12.5%) 0 0 / 100% 100% no-repeat;
+}
+.shelf-tv__ears::before, .shelf-tv__ears::after {
+  content: ""; position: absolute; left: calc(50% - 1px); bottom: 4%; width: 2px; height: 96%;
+  background: linear-gradient(180deg, var(--tv-antenna), var(--tv-knob)); transform-origin: 50% 100%;
+}
+.shelf-tv__ears::before { rotate: -32deg; }
+.shelf-tv__ears::after { rotate: 26deg; }
+/* The screen: rounded glass over the picture, scanlines, a vignette and a glare */
+.shelf-tv__screen {
+  position: absolute; left: 6%; top: 9%; width: 68%; height: 82%; overflow: hidden;
+  border-radius: 14% / 16%; background: var(--c-ink);
+  box-shadow: 0 0 0 3px var(--tv-shell-lo), 0 0 0 4px rgb(var(--c-white-rgb) / 0.12);
+}
+.shelf-tv__screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: inherit;
+  background:
+    radial-gradient(120% 60% at 30% 0%, rgb(var(--tv-glass-rgb) / 0.22), transparent 55%),
+    repeating-linear-gradient(180deg, rgb(var(--c-ink-rgb) / 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(closest-side, transparent 70%, rgb(var(--c-ink-rgb) / 0.65));
+}
+.shelf-tv__screen > .ps1-tex, .shelf-tv__screen .shelf-holo,
+.shelf-tv__screen .shelf-holo > span { position: absolute; inset: 0; display: grid; place-items: center; }
+.shelf-pop__icon .shelf-tv .ps1-tex { width: 100%; height: 100%; max-width: none; object-fit: cover; animation: none; filter: none; }
+/* The score as an on-screen display: glowing green digits */
+.shelf-tv__score {
+  font-family: var(--font-ui); font-style: italic; line-height: 1; font-size: calc(var(--th) * 0.34);
+  color: rgb(var(--tv-osd-rgb)); text-shadow: 0 0 6px rgb(var(--tv-osd-rgb) / 0.8), 2px 2px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+.shelf-tv__score small { font-size: 0.4em; opacity: 0.8; }
+.shelf-tv__score.is-top { color: var(--c-accent); text-shadow: 0 0 8px rgb(var(--c-accent-rgb) / 0.8), 2px 2px 0 rgb(var(--c-ink-rgb) / 0.8); }
+/* Side panel: two knobs, the speaker grille, the power light */
+.shelf-tv__panel { position: absolute; right: 5%; top: 9%; width: 16%; height: 82%; display: flex; flex-direction: column; align-items: center; gap: 7%; }
+.shelf-tv__knob {
+  width: 80%; aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(from 20deg, var(--tv-knob), var(--tv-shell-hi), var(--tv-knob), var(--tv-shell-lo), var(--tv-knob));
+  box-shadow: 0 1px 0 var(--tv-shell-lo), inset 0 0 0 1px rgb(var(--c-ink-rgb) / 0.4);
+}
+.shelf-tv__grille { flex: 1; width: 90%; background: repeating-linear-gradient(180deg, var(--tv-shell-lo) 0 1px, transparent 1px 3px); }
+.shelf-tv__led { width: 14%; aspect-ratio: 1; border-radius: 50%; background: rgb(var(--tv-osd-rgb)); box-shadow: 0 0 4px rgb(var(--tv-osd-rgb)); }
+@media (prefers-reduced-motion: reduce) {
+  .shelf-tv, .shelf-tv__turn { animation: none; }
+  .shelf-tv__turn { transform: rotateY(-22deg); }
+}
+
+/* An open DS Lite (look: "ds"): two slabs, the bottom half lying on the tile and
+   the top half hinged at its back edge, leaning back a little past upright so its
+   screen faces up at the camera. Proportions are the real ones (133 x 74 mm, each
+   half about 10.7 mm thick), sized from --dw; the screens are drawn a bit larger
+   than life (--d-screen of the width) so the cover reads at tile size.
+     --d-deep    each half's depth, as a share of the width
+     --d-thick   each half's thickness
+     --d-open    how far the top half leans back past upright */
+.shelf-ds {
+  --dw: clamp(94px, 13vw, 160px);
+  --d-deep: 0.556; --d-thick: 0.08; --d-open: 16deg; --d-screen: 52%;
+  --dd: calc(var(--dw) * var(--d-deep)); --dt: calc(var(--dw) * var(--d-thick));
+  position: relative; display: block; width: var(--dw); transform-style: preserve-3d;
+  /* the top half's height on screen, plus the bottom half's thickness */
+  height: calc(var(--dd) * cos(var(--d-open)) + var(--dt));
+  animation: ps1-jitter 0.45s steps(1) infinite;
+  /* set back on the tile so the bottom half stops short of the title (translate,
+     since the jitter animates transform), and the name pushed up to match */
+  translate: 0 0 calc(var(--dd) * -0.55);
+  margin-top: calc(var(--dd) * 0.95);
+}
+.shelf-ds__turn {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  animation: ss-ds-sway 3.6s ease-in-out infinite alternate;
+}
+@keyframes ss-ds-sway {
+  from { transform: rotateY(-24deg); }
+  to { transform: rotateY(18deg); }
+}
+.shelf-ds__face {
+  position: absolute; display: block; backface-visibility: hidden;
+  background: linear-gradient(180deg, var(--ds-shell), var(--ds-shell-lo));
+}
+/* The bottom half: a slab --dw x --dt x --dd, its centre at the turn's centre */
+.shelf-ds__base { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--dt); transform-style: preserve-3d; }
+.shelf-ds__front, .shelf-ds__back { inset: 0; }
+.shelf-ds__front { transform: translateZ(calc(var(--dd) / 2)); border-radius: 0 0 3px 3px; }
+.shelf-ds__back { transform: rotateY(180deg) translateZ(calc(var(--dd) / 2)); background: var(--ds-shell-lo); }
+.shelf-ds__left, .shelf-ds__right { top: 0; left: calc((var(--dw) - var(--dd)) / 2); width: var(--dd); height: 100%; }
+.shelf-ds__left { transform: rotateY(-90deg) translateZ(calc(var(--dw) / 2)); }
+.shelf-ds__right { transform: rotateY(90deg) translateZ(calc(var(--dw) / 2)); }
+/* Its top, local y running from the hinge (0) to the front edge (--dd) */
+.shelf-ds__top {
+  left: 0; top: calc((var(--dt) - var(--dd)) / 2); width: 100%; height: var(--dd); border-radius: 4px;
+  transform: rotateX(90deg) translateZ(calc(var(--dt) / 2));
+  background: linear-gradient(180deg, var(--ds-shell-lo), var(--ds-shell) 10%, var(--ds-shell-hi));
+}
+/* The power switch, on the front edge at the right */
+.shelf-ds__switch { position: absolute; right: 9%; top: 32%; width: 7%; height: 36%; border-radius: 1px; background: var(--ds-ink); }
+/* The top half: a slab of the same size, hinged at the bottom half's back edge.
+   Drawn upright (its height is the depth), then leaned back about its foot. */
+.shelf-ds__lid {
+  position: absolute; left: 0; bottom: var(--dt); width: 100%; height: var(--dd);
+  transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--dd) / -2 + var(--dt) / 2)) rotateX(var(--d-open));
+}
+.shelf-ds__inner, .shelf-ds__outer { inset: 0; border-radius: 4px; }
+.shelf-ds__inner {
+  transform: translateZ(calc(var(--dt) / 2));
+  display: flex; align-items: center; justify-content: space-around;
+  background: linear-gradient(180deg, var(--ds-shell-hi), var(--ds-shell) 55%, var(--ds-shell-lo));
+}
+.shelf-ds__outer { transform: rotateY(180deg) translateZ(calc(var(--dt) / 2)); }
+.shelf-ds__rim { left: 0; top: calc(var(--dt) / -2); width: 100%; height: var(--dt); transform: rotateX(90deg); background: var(--ds-shell-hi); }
+.shelf-ds__lside, .shelf-ds__rside { top: 0; width: var(--dt); height: 100%; }
+.shelf-ds__lside { left: calc(var(--dt) / -2); transform: rotateY(-90deg); }
+.shelf-ds__rside { left: calc(100% - var(--dt) / 2); transform: rotateY(90deg); }
+/* Speaker grilles either side of the top screen */
+.shelf-ds__speaker {
+  width: 8%; aspect-ratio: 3 / 4;
+  background: radial-gradient(circle, var(--ds-ink) 0 32%, transparent 38%) 0 0 / 34% 25%;
+}
+/* The screens: dark glass in a thin dark frame, 4:3 */
+.shelf-ds__screen {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: var(--d-screen); aspect-ratio: 4 / 3; background: var(--ds-glass);
+  box-shadow: 0 0 0 2px var(--ds-ink), 0 0 0 3px var(--ds-shell-lo);
+}
+.shelf-ds__screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(160deg, rgb(var(--c-white-rgb) / 0.18), transparent 40%);
+}
+/* The cover whole, over a dimmed, blurred copy of it filling the sides */
+.shelf-pop__icon .shelf-ds .ps1-tex {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+  object-fit: contain; animation: none; filter: none;
+}
+.shelf-ds__blur { position: absolute; inset: 0; }
+.shelf-pop__icon .shelf-ds__blur .ps1-tex { object-fit: cover; scale: 1.2; filter: blur(3px) brightness(0.45); }
+/* The touch screen, in the middle of the bottom half, with the score on it */
+.shelf-ds__screen--touch {
+  position: absolute; left: calc(50% - var(--d-screen) / 2); top: 16%;
+  background: radial-gradient(circle at 50% 40%, rgb(var(--ds-ui-rgb) / 0.35), var(--ds-glass) 75%);
+}
+.shelf-ds__score {
+  position: relative; font-family: var(--font-ui); font-style: italic; line-height: 1;
+  font-size: calc(var(--dw) * 0.15); color: var(--c-white);
+  text-shadow: 0 0 6px rgb(var(--ds-ui-rgb) / 0.9), 2px 2px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+.shelf-ds__score small { font-size: 0.4em; opacity: 0.8; }
+.shelf-ds__score.is-top { color: var(--c-accent); text-shadow: 0 0 8px rgb(var(--c-accent-rgb) / 0.8), 2px 2px 0 rgb(var(--c-ink-rgb) / 0.8); }
+/* Controls: the D-pad on the left, ABXY on the right, Start/Select below them */
+.shelf-ds__dpad, .shelf-ds__abxy { position: absolute; top: 46%; width: 14%; aspect-ratio: 1; translate: -50% -50%; }
+.shelf-ds__dpad {
+  left: 13%;
+  background:
+    linear-gradient(var(--ds-key), var(--ds-key)) 50% 50% / 34% 100% no-repeat,
+    linear-gradient(var(--ds-key), var(--ds-key)) 50% 50% / 100% 34% no-repeat;
+  filter: drop-shadow(0 1px 0 var(--ds-shell-lo)) drop-shadow(0 0 1px var(--ds-ink));
+}
+.shelf-ds__abxy { left: 87%; }
+.shelf-ds__abxy > span {
+  position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: radial-gradient(circle at 40% 35%, var(--ds-shell-hi), var(--ds-key));
+  box-shadow: 0 1px 0 var(--ds-shell-lo), 0 0 0 1px rgb(var(--c-ink-rgb) / 0.3);
+}
+.shelf-ds__abxy > span:nth-child(1) { left: 50%; top: 17%; }
+.shelf-ds__abxy > span:nth-child(2) { left: 83%; top: 50%; }
+.shelf-ds__abxy > span:nth-child(3) { left: 50%; top: 83%; }
+.shelf-ds__abxy > span:nth-child(4) { left: 17%; top: 50%; }
+.shelf-ds__start {
+  position: absolute; left: 87%; top: 74%; width: 3.5%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: var(--ds-key); box-shadow: 0 0 0 1px rgb(var(--c-ink-rgb) / 0.3);
+}
+.shelf-ds__start + .shelf-ds__start { top: 84%; }
+/* The power light, by the hinge on the right */
+.shelf-ds__led {
+  position: absolute; left: 84%; top: 6%; width: 2%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: var(--ds-led); box-shadow: 0 0 4px var(--ds-led);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-ds, .shelf-ds__turn { animation: none; }
+  .shelf-ds__turn { transform: rotateY(-18deg); }
+}
+
+/* A film projector (look: "projector", movies): the picture keeps its usual size
+   (and its score swap) but floats a little higher, as if thrown onto a screen by a
+   small projector standing in front of it on the tile: seen from behind and a bit
+   to the side like from a cinema seat, its lens pointing back into the scene at the
+   picture, reels turning on top, the beam fanning out from the lens to the picture.
+   --ih is the picture's height (the same clamp as .shelf-pop__icon .ps1-tex);
+   everything else is sized from it. --lx is the projector's place across the picture and --lz how far it stands in front of
+   it; --bx/--by are where its lens end shows (the lens faces away from us, so the beam
+   starts from behind the body's far end), measured below the picture's bottom edge
+   (measured on screen, so retune them if the projector's turn or size changes). */
+.shelf-proj {
+  --ih: clamp(72px, 13vw, 150px);
+  --pw: calc(var(--ih) * 0.32); --ph: calc(var(--ih) * 0.15); --pd: calc(var(--ih) * 0.16);
+  --reel: calc(var(--ih) * 0.22); --beam: calc(var(--ih) * 0.4); --lx: 24%; --lz: calc(var(--ih) * 0.03);
+  --bx: calc(var(--lx) + var(--ih) * 0.23); --by: calc(var(--ih) * 0.28);
+  position: relative; display: grid; place-items: end center; transform-style: preserve-3d;
+  padding-bottom: var(--beam);
+}
+.shelf-proj__pic { position: relative; display: grid; place-items: end center; transform-style: preserve-3d; }
+/* The picture glows warm, as if lit by the beam, and flickers faintly */
+.shelf-pop__icon .shelf-proj .ps1-tex {
+  filter: drop-shadow(0 0 9px rgb(var(--proj-light-rgb) / 0.55)) drop-shadow(0 0 1px var(--c-white)) drop-shadow(3px 4px 0 rgb(var(--c-ink-rgb) / 0.7));
+}
+.shelf-proj__flicker {
+  position: absolute; inset: 0; pointer-events: none; background: rgb(var(--proj-light-rgb) / 0.1);
+  animation: ss-proj-flicker 0.7s steps(1) infinite;
+}
+/* The beam: from the lens out to both bottom corners of the picture */
+.shelf-proj::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--ih) * -0.15); height: calc(var(--beam) + var(--ih) * 0.15); pointer-events: none;
+  clip-path: polygon(var(--bx) calc(var(--by) - var(--ph) * 0.3), 0 0, 100% 0, var(--bx) calc(var(--by) + var(--ph) * 0.3));
+  background: linear-gradient(0deg, rgb(var(--proj-light-rgb) / 0.85), rgb(var(--proj-light-rgb) / 0.2));
+  animation: ss-proj-flicker 0.9s steps(1) infinite;
+}
+@keyframes ss-proj-flicker {
+  0% { opacity: 0.95; }
+  18% { opacity: 0.75; }
+  31% { opacity: 1; }
+  57% { opacity: 0.82; }
+  74% { opacity: 0.97; }
+}
+/* The projector: a small box whose lens end (its right face) is turned away from
+   us toward the picture, so we see its back end and side, reels on top. */
+.shelf-proj__rig {
+  position: absolute; bottom: 0; left: calc(var(--lx) - var(--pw) / 2); translate: 0 0 var(--lz);
+  width: var(--pw); height: calc(var(--ph) + var(--reel) * 0.9); transform-style: preserve-3d;
+}
+.shelf-proj__turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(34deg); }
+.shelf-proj__face { position: absolute; display: block; bottom: 0; backface-visibility: hidden; background: linear-gradient(180deg, var(--proj-body), var(--proj-body-lo)); }
+.shelf-proj__front, .shelf-proj__back { left: 0; width: var(--pw); height: var(--ph); }
+.shelf-proj__front {
+  transform: translateZ(calc(var(--pd) / 2));
+  background: linear-gradient(180deg, var(--proj-body-hi), var(--proj-body) 35%, var(--proj-body-lo));
+  border-radius: 2px;
+}
+.shelf-proj__back { transform: rotateY(180deg) translateZ(calc(var(--pd) / 2)); }
+.shelf-proj__left, .shelf-proj__right { left: calc((var(--pw) - var(--pd)) / 2); width: var(--pd); height: var(--ph); }
+.shelf-proj__left { transform: rotateY(-90deg) translateZ(calc(var(--pw) / 2)); }
+.shelf-proj__right { transform: rotateY(90deg) translateZ(calc(var(--pw) / 2)); }
+.shelf-proj__top {
+  left: 0; width: var(--pw); height: var(--pd); bottom: calc(var(--ph) - var(--pd) / 2);
+  transform: rotateX(90deg); background: var(--proj-body-hi);
+}
+/* Two film reels standing on top, turning */
+.shelf-proj__reel {
+  position: absolute; bottom: calc(var(--ph) * 0.85); width: var(--reel); aspect-ratio: 1; border-radius: 50%;
+  border: 2px solid var(--proj-reel); box-sizing: border-box;
+  background:
+    radial-gradient(circle, var(--proj-body-lo) 0 11%, var(--proj-reel) 12% 18%, transparent 19%),
+    radial-gradient(circle, transparent 0 56%, var(--proj-body-lo) 57% 71%, transparent 72%),
+    conic-gradient(var(--proj-reel) 0 9%, transparent 9% 33.3%, var(--proj-reel) 33.3% 42.3%, transparent 42.3% 66.6%, var(--proj-reel) 66.6% 75.6%, transparent 75.6%);
+  animation: ss-reel 2.6s linear infinite;
+}
+.shelf-proj__reel--a { left: -12%; }
+.shelf-proj__reel--b { right: -4%; width: calc(var(--reel) * 0.8); animation-duration: 2s; }
+@keyframes ss-reel { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .shelf-proj__reel, .shelf-proj__flicker, .shelf-proj::before { animation: none; }
+}

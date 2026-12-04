@@ -8,7 +8,8 @@
    - every local picture named in content.js and js/data/ loads
    - every floor of the shelf: it opens, shows the right number of tiles, the
      info bar and floor don't move while hovering, the mouse lands on the tile
-     under it, and pages flip and settle cleanly
+     under it, pages flip and settle cleanly, and pop-out figures have the
+     floor's look and leave the tile's title and their name clear
    - the menu and profile screens open
    Add a check by adding a step to `run` below. */
 (() => {
@@ -50,6 +51,64 @@
     return out;
   };
 
+  // Pop-out figures. Only the selected tile has one (screen.js builds it on
+  // selection), so each tile with a picture is hovered first. On a floor with a
+  // look, the figure must have that look's shape (App.looks.LOOKS[look].test);
+  // elsewhere it stays a plain picture.
+  // And no solid part of a figure may cover its tile's title or the figure's own
+  // name above it: the big 3D looks kept doing that while they were being sized.
+  // Boxes can't tell (a face's bounding box is far bigger than its shape, and
+  // knows nothing of depth), so the check asks the browser: for the length of
+  // the check only the figure's solid parts, the title and the name take the
+  // mouse, and elementFromPoint at points over the title's and the name's text
+  // returns whatever is really in front there. A freshly built figure is at the
+  // start of its animations, so this measures the same pose every run; the score
+  // half of a picture/score swap is hidden then, so it's left out.
+  const COVER_LIMIT = 0;
+  const SOLID = '[class*="__face"], .ps1-tex, .shelf-3d__face, .shelf-ps1__lid, .shelf-proj__reel';
+  const coverStyle = `.shelf-pop, .shelf-pop * { pointer-events: none !important; }
+    .shelf-pop__icon :is(${SOLID}), .shelf-pop__name, .shelf-tile__label { pointer-events: auto !important; }
+    .shelf-holo__b, .shelf-holo__b * { pointer-events: none !important; }`;
+  // The share of points over el's text where a part of fig is in front
+  const coveredShare = (el, fig) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    let hits = 0, n = 0;
+    for (let x = 0.1; x < 0.95; x += 0.2) {
+      for (let y = 0.25; y < 0.8; y += 0.25) {
+        n++;
+        if (fig.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))) hits++;
+      }
+    }
+    return hits / n;
+  };
+  const checkLook = async (name, node) => {
+    const look = (node.look || "").split(" ")[0];
+    const def = App.looks.LOOKS[look];
+    const roots = Object.values(App.looks.LOOKS).map((l) => l.test[0]).join(", ");
+    const withPic = tiles().filter((t) => t.querySelector(".shelf-tile__art img"));
+    const style = document.createElement("style");
+    style.textContent = coverStyle;
+    let wrong = 0;
+    let worst = { share: 0 };
+    for (const t of withPic) {
+      hover(t);
+      await sleep(20);
+      const fig = t.querySelector(".shelf-pop__icon");
+      const shaped = def ? fig.querySelectorAll(`${def.test[0]} ${def.test[1]}`).length === def.test[2] : !fig.querySelector(roots);
+      if (!shaped) wrong++;
+      document.head.append(style);
+      for (const [what, el] of [["title", t.querySelector(".shelf-tile__label")], ["name", t.querySelector(".shelf-pop__name")]]) {
+        const share = coveredShare(el, fig);
+        if (share > worst.share) worst = { share, tile: t.dataset.i, what };
+      }
+      style.remove();
+    }
+    check(def ? `${name}: pictures pop out in the ${look} look` : `${name}: plain pop-outs`, !wrong, `${wrong} of ${withPic.length} wrong`);
+    check(`${name}: pop-outs leave the title and name clear`, worst.share <= COVER_LIMIT,
+      `tile ${worst.tile}: the figure covers ${Math.round(worst.share * 100)}% of the ${worst.what}`);
+  };
   const checkFloor = async (name, expected) => {
     const ts = tiles();
     check(`${name}: shows ${expected} tiles`, ts.length === expected, `found ${ts.length}`);
@@ -290,13 +349,7 @@
       check(`${name}: opens`, $("#shelfFloor").textContent === `B${path.length}`, $("#shelfFloor").textContent);
       await checkFloor(name, node.children ? node.children.length : pageSize);
       if (!node.children) await checkPaging(name);
-      // look: "book" floors pop pictures out as 3D volumes (five faces); others never do
-      if (!node.children) {
-        const withPic = tiles().filter((t) => t.querySelector(".shelf-tile__art img"));
-        const books = withPic.filter((t) => t.querySelectorAll(".shelf-pop .shelf-book .shelf-book__face").length === 5);
-        if (node.look === "book") check(`${name}: pictures pop out as books`, withPic.length > 0 && books.length === withPic.length, `${books.length}/${withPic.length}`);
-        else check(`${name}: no books`, !layer().querySelector(".shelf-book"));
-      }
+      if (!node.children) await checkLook(name, node);
       for (let k = 0; k < path.length; k++) {
         $("#shelfBack").click();
         await sleep(STEP);

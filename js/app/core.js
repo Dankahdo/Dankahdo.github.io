@@ -12,8 +12,8 @@
      profile  fills the menu/profile text from SITE
      menu     App.menu
      gallery  App.gallery, the full-screen photo gallery (kits, events)
-     shelf/   model (the tree), tiles (tile markup), conveyor (page turns),
-              screen (the select screen itself, App.shelf)
+     shelf/   model (the tree), tiles (tile markup), looks (the pop-out figures,
+              App.looks), conveyor (page turns), screen (the select screen itself, App.shelf)
      router   switches screens; the last file, it starts everything
 
    Content lives in js/content.js (window.SITE) and the generated lists in

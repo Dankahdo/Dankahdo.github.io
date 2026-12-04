@@ -1,4 +1,5 @@
 /* shelf-tiles.css: shelf tiles, the pop-out figure, 3D score blocks, hologram swap, empty slots.
+   The floors' looks for the figure (volumes, discs, consoles...) are in shelf-looks.css.
    Part of the site styles, split by feature. index.html loads the css/ files in
    a fixed order (base first, motion last) and later files rely on earlier ones. */
 
@@ -155,74 +156,6 @@
   animation: ps1-jitter 0.45s steps(1) infinite;
 }
 .shelf-pop__icon .shelf-q { font-size: clamp(3rem, 9vw, 6rem); }
-
-/* A manga volume (floors with look: "book"): a real box of five faces, turned so
-   the spine on the right faces the camera, swaying a little like the score
-   blocks. Filters sit on the faces' pictures (leaves), never on the box, which
-   would flatten it. --bh is the height; tankobon are about 0.7 as wide and
-   a seventh as thick. */
-.shelf-book {
-  --bh: clamp(72px, 13vw, 150px); --bw: calc(var(--bh) * 0.7); --bd: calc(var(--bh) * 0.15);
-  display: block; width: var(--bw); height: var(--bh); transform-style: preserve-3d;
-  animation: ps1-jitter 0.45s steps(1) infinite;
-}
-.shelf-book__turn {
-  position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
-  animation: ss-book-sway 3.2s ease-in-out infinite alternate;
-}
-/* One end shows off the spine, the other swings just past face-on so the
-   white page edges peek out on the left */
-@keyframes ss-book-sway {
-  from { transform: rotateY(-38deg); }
-  to { transform: rotateY(18deg); }
-}
-.shelf-book__face { position: absolute; display: block; overflow: hidden; backface-visibility: hidden; }
-.shelf-book__front, .shelf-book__back { inset: 0; }
-.shelf-book__front {
-  transform: translateZ(calc(var(--bd) / 2));
-  box-shadow: 0 0 0 1px rgb(var(--c-ink-rgb) / 0.5), 0 0 14px var(--tint);
-  /* the tile's own backdrop, for pictures that don't fill the cover */
-  background:
-    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tint) 75%, transparent), transparent 75%),
-    linear-gradient(180deg, var(--c-well-mid), var(--c-well-lo));
-}
-.shelf-pop__icon .shelf-book--art .shelf-book__front .ps1-tex { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
-.shelf-book__back { transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); background: var(--book-back); }
-/* The pictures fill their face (the cover is cropped to the volume's shape) */
-.shelf-pop__icon .shelf-book .ps1-tex {
-  width: 100%; height: 100%; max-width: none; object-fit: cover; animation: none; filter: none;
-}
-/* Spine, on the right: the cover's right edge, darkened, with the title down it */
-.shelf-book__spine {
-  top: 0; left: calc(50% - var(--bd) / 2); width: var(--bd); height: 100%;
-  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 60%, var(--book-back)), var(--book-back));
-}
-.shelf-pop__icon .shelf-book__spine .ps1-tex { position: absolute; inset: 0; object-position: 100% 50%; filter: brightness(0.5) saturate(1.3); }
-/* A cut-out's edge is mostly empty: the spine keeps its tint and just the title */
-.shelf-book--art .shelf-book__spine .ps1-tex { display: none; }
-.shelf-book__title {
-  position: absolute; inset: 6% 0; display: flex; align-items: center; justify-content: flex-start;
-  writing-mode: vertical-rl; overflow: hidden; white-space: nowrap;
-  font-family: var(--font-ui); font-size: calc(var(--bd) * 0.55); line-height: 1; letter-spacing: 0.04em;
-  text-transform: uppercase; color: var(--c-white);
-  text-shadow: 1px 1px 0 var(--c-ink), -1px -1px 0 var(--c-ink);
-}
-/* Page edges, on the left and on top: cream paper with fine lines */
-.shelf-book__pages {
-  top: 1.5%; left: calc(50% - var(--bd) / 2); width: var(--bd); height: 97%;
-  transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2 - 1px));
-  background: repeating-linear-gradient(90deg, var(--book-page) 0 2px, var(--book-page-line) 2px 3px);
-}
-.shelf-book__top {
-  left: 0; top: calc(50% - var(--bd) / 2); width: 98%; height: var(--bd);
-  transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 1px));
-  background: repeating-linear-gradient(180deg, var(--book-page) 0 2px, var(--book-page-line) 2px 3px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .shelf-book, .shelf-book__turn { animation: none; }
-  .shelf-book__turn { transform: rotateY(-26deg); }
-}
 
 /* Solid 3D score / "?" block for items without a picture. The pop-out keeps
    3D on the way down so the stacked faces show real depth. */

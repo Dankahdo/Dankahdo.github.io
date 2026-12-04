@@ -7,7 +7,8 @@
    bar, search/sort/filter and all the input handling. */
 (() => {
   const { $, esc, icon, sfx } = App;
-  const { shelfArt, popArt, tileHTML, slotNumber, emptySlot, CAMERA } = App.tiles;
+  const { shelfArt, tileHTML, slotNumber, emptySlot, CAMERA } = App.tiles;
+  const { popArt } = App.looks;
   const { root, isChoice, totalEntries, countText, statusOf, floorsBelow } = App.model;
   App.shelf = { focus: () => {} }; // replaced below once the shelf is built
 
@@ -117,7 +118,7 @@
     const el = layers[d];
     el.innerHTML = node.children
       .map((c, i) => tileHTML({
-        i, label: c.short || c.title, popName: c.short || c.title, art: shelfArt(c), pop: popArt(c),
+        i, label: c.short || c.title, popName: c.short || c.title, art: shelfArt(c),
         ariaLabel: `${c.title}, ${statusOf(c)}. Open`,
       }))
       .join("");
@@ -147,7 +148,7 @@
         for (let i = page * ps; i < (page + 1) * ps; i++) {
           const e = entries()[i];
           const photos = e?.gallery?.length || 0;
-          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), pop: popArt(e, node.look), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
+          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
         }
         el.innerHTML = html.join("");
         el.classList.remove("is-centered");
@@ -182,12 +183,21 @@
       : `<kbd>↵</kbd>:${isChoice(node) ? "ENTER" : "LOCK"} <span class="select-screen__hint-move"><kbd>Esc</kbd>:BACK</span>`;
   };
 
-  const markSelected = (grid, i) =>
+  // Only the selected tile carries its pop-out figure, built here by pop() (and the
+  // one just left keeps its figure while it fades out, until the next change).
+  // The rest are emptied, so hidden figures run no animations, and a figure's
+  // loops start from the beginning each time its tile is picked.
+  const markSelected = (grid, i, pop) =>
     grid.querySelectorAll(":scope > .shelf-tile").forEach((t) => { // not the conveyor's preview tiles
       const on = +t.dataset.i === i;
+      const was = t.classList.contains("is-selected");
       t.classList.toggle("is-selected", on);
       t.tabIndex = on ? 0 : -1;
       t.setAttribute("aria-current", on ? "true" : "false");
+      const icon = t.querySelector(".shelf-pop__icon");
+      if (!icon) return; // empty slots have no figure
+      if (on && !was) icon.innerHTML = pop();
+      else if (!on && !was && icon.firstChild) icon.textContent = "";
     });
   const focusTile = (grid, i) => grid.querySelector(`.shelf-tile[data-i="${i}"]`)?.focus({ preventScroll: true });
 
@@ -200,7 +210,7 @@
       i = (i + n) % n;
       if (i !== state.sel[d]) {
         state.sel[d] = i;
-        markSelected(el, i);
+        markSelected(el, i, () => popArt(node.children[i]));
         setInfo(infoFor(node.children[i]));
       }
     } else {
@@ -210,7 +220,7 @@
       if (page !== state.page) renderPage(page);
       if (i !== state.sel[d]) {
         state.sel[d] = i;
-        markSelected(el, i);
+        markSelected(el, i, () => popArt(entries()[i], node.look));
         const e = entries()[i];
         const filtered = !entries().length && (node.entries || []).length;
         setInfo(
