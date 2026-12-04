@@ -53,7 +53,8 @@
    It's a separate element painted *before* the 3D stack (the stage doesn't
    preserve 3D between its children), so it always sits behind the floor and
    figures and can never cover them. It also fades out toward its near edge. */
-.select-screen__stage { display: grid; }
+/* Sideways swipes flip pages (shelf/screen.js); vertical ones still scroll */
+.select-screen__stage { display: grid; touch-action: pan-y pinch-zoom; }
 .shelf-stack, .shelf-ghost { grid-area: 1 / 1; width: 100%; }
 
 /* Nested L-shaped bands of light around the floor's back-right corner, like the

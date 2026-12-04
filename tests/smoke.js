@@ -98,6 +98,21 @@
     await sleep(STEP);
     check(`${name}: previous page`, pageText() === `Page 1/${pages}`, pageText());
     check(`${name}: page turn back settles`, settled(), "conveyor copies left behind or tiles still hidden");
+    // A touch swipe sideways flips too, and the tap ending it doesn't lock a tile
+    const swipe = async (dx) => {
+      const r = tiles()[0].getBoundingClientRect();
+      const at = (x) => ({ bubbles: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: r.top + 5 });
+      const x0 = r.left + r.width / 2;
+      tiles()[0].dispatchEvent(new PointerEvent("pointerdown", at(x0)));
+      tiles()[0].dispatchEvent(new PointerEvent("pointerup", at(x0 + dx)));
+      tiles()[0].click();
+      await sleep(STEP);
+    };
+    await swipe(-80);
+    check(`${name}: swipe left = next page`, pageText() === `Page 2/${pages}`, pageText());
+    check(`${name}: swipe doesn't lock a tile`, !layer().classList.contains("is-locked"));
+    await swipe(80);
+    check(`${name}: swipe right = previous page`, pageText() === `Page 1/${pages}`, pageText());
   };
 
   // On the first entries floor that has links: click to lock, hover elsewhere,

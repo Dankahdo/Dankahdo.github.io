@@ -433,6 +433,41 @@
     sfx.play();
   }, { passive: false });
 
+  // Swiping sideways on a touch screen flips pages too: left = next, right =
+  // previous (the previous page peeks out on the left). It stops at the ends,
+  // like the wheel. The stage has touch-action: pan-y, so the browser keeps
+  // vertical scrolling but leaves sideways moves to us (otherwise it cancels
+  // the pointer and pointerup never comes).
+  const stage = $("#shelf .select-screen__stage");
+  let swipe = null;
+  let swiped = false;
+  stage.addEventListener("pointerdown", (e) => {
+    swipe = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  stage.addEventListener("pointercancel", () => { swipe = null; });
+  stage.addEventListener("pointerup", (e) => {
+    const s = swipe;
+    swipe = null;
+    if (!s || s.id !== e.pointerId || !level() || isChoice(current())) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // too short, or mostly vertical
+    const pages = slotCount() / pageSize();
+    const to = state.page + (dx < 0 ? 1 : -1);
+    if (pages < 2 || to < 0 || to >= pages) return;
+    swiped = true; // the tap that ends a swipe mustn't also lock the tile under it
+    setTimeout(() => { swiped = false; }, 400);
+    setLock(false);
+    select(to * pageSize(), false);
+    sfx.play();
+  });
+  stage.addEventListener("click", (e) => {
+    if (!swiped) return;
+    swiped = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+
   // The selected entry's photo gallery (GALLERY button or G). Opening it locks
   // the entry, so closing the gallery lands back on the same tile, still up.
   const openGallery = () => {
