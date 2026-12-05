@@ -699,6 +699,13 @@
   translate: 0 0 calc(var(--tw) * -0.3);
   /* room above for the antenna and the set-back, so the name floats clear of it */
   margin-top: calc(var(--th) * 0.55);
+  /* the DVD player it stands on hangs below its box: room for it */
+  --pw: calc(var(--tw) * 1.08); --ph: calc(var(--tw) * 0.16); --pd: calc(var(--tw) * 0.6);
+  /* how far forward the player's front is (registered: case-dvd.js reads it) */
+  --dvd-front-z: calc(var(--td) / 2 - var(--tw) * 0.03);
+  margin-bottom: var(--ph);
+  /* (positioned for the DVD case that flies in on the anime shelf, case-dvd.js) */
+  position: relative;
 }
 .shelf-tv__turn {
   position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
@@ -777,6 +784,96 @@
 }
 .shelf-tv__grille { flex: 1; width: 90%; background: repeating-linear-gradient(180deg, var(--tv-shell-lo) 0 1px, transparent 1px 3px); }
 .shelf-tv__led { width: 14%; aspect-ratio: 1; border-radius: 50%; background: rgb(var(--tv-osd-rgb)); box-shadow: 0 0 4px rgb(var(--tv-osd-rgb)); }
+/* The DVD player under it: a slim silver box, --pw x --ph x --pd, a little
+   wider than the cabinet and deep enough to reach under the tube, its front
+   just behind the cabinet's. Placed like the CRT's faces, but centred below the
+   cabinet (--dz: how far back its centre sits). */
+@property --dvd-front-z { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.shelf-dvd__face {
+  --dz: calc(var(--dvd-front-z) - var(--pd) / 2);
+  position: absolute; display: block; backface-visibility: hidden;
+  left: calc((var(--tw) - var(--fw)) / 2); top: calc(var(--th) + (var(--ph) - var(--fh)) / 2); width: var(--fw); height: var(--fh);
+  background: linear-gradient(180deg, var(--dvd-body), var(--dvd-body-lo));
+}
+.shelf-dvd__front, .shelf-dvd__back { --fw: var(--pw); --fh: var(--ph); }
+.shelf-dvd__left, .shelf-dvd__right { --fw: var(--pd); --fh: var(--ph); }
+.shelf-dvd__top { --fw: var(--pw); --fh: var(--pd); background: linear-gradient(180deg, var(--dvd-body-lo), var(--dvd-body-hi)); }
+.shelf-dvd__front {
+  transform: translateZ(var(--dz)) translateZ(calc(var(--pd) / 2)); border-radius: 2px;
+  background: linear-gradient(180deg, var(--dvd-body-hi), var(--dvd-body) 35%, var(--dvd-body-lo));
+  box-shadow: inset 0 -1px 0 rgb(var(--c-ink-rgb) / 0.35);
+}
+.shelf-dvd__back { transform: translateZ(var(--dz)) rotateY(180deg) translateZ(calc(var(--pd) / 2)); }
+.shelf-dvd__left { transform: translateZ(var(--dz)) rotateY(-90deg) translateZ(calc(var(--pw) / 2)); }
+.shelf-dvd__right { transform: translateZ(var(--dz)) rotateY(90deg) translateZ(calc(var(--pw) / 2)); }
+.shelf-dvd__top { transform: translateZ(var(--dz)) rotateX(90deg) translateZ(calc(var(--ph) / 2)); }
+/* Front: the disc tray's slot on the left, the display, the transport buttons, power */
+.shelf-dvd__tray {
+  position: absolute; left: 6%; top: 30%; width: 36%; height: 26%; border-radius: 1px;
+  background: linear-gradient(180deg, var(--dvd-slot), var(--dvd-body-lo));
+  box-shadow: 0 1px 0 rgb(var(--c-white-rgb) / 0.35);
+}
+.shelf-dvd__vfd {
+  position: absolute; left: 47%; top: 22%; width: 26%; height: 56%; border-radius: 1px;
+  display: flex; align-items: center; justify-content: center; gap: 6%;
+  background: var(--dvd-slot); font-family: var(--font-ui); font-size: calc(var(--ph) * 0.34); line-height: 1;
+  color: rgb(var(--dvd-vfd-rgb)); text-shadow: 0 0 3px rgb(var(--dvd-vfd-rgb) / 0.9); letter-spacing: 0.04em;
+}
+/* the play arrow blinks, like a player that's playing */
+.shelf-dvd__play {
+  width: 0; height: 0; border-style: solid; border-color: transparent; border-width: 0.32em 0 0.32em 0.5em;
+  border-left-color: rgb(var(--dvd-vfd-rgb)); animation: ss-dvd-blink 1.2s steps(1) infinite;
+}
+@keyframes ss-dvd-blink { 50% { border-left-color: transparent; } }
+/* The disc drawer, over the tray slot: its front (the lip) and the deck behind
+   it, a level plane running back into the player, with a disc lying on it
+   (shown once one is loaded, .is-full). It's closed unless case-dvd.js slides
+   it out (translate) to take the disc from its case. */
+.shelf-dvd__drawer {
+  position: absolute; display: block; transform-style: preserve-3d;
+  left: calc((var(--tw) - var(--pw)) / 2 + var(--pw) * 0.06); top: calc(var(--th) + var(--ph) * 0.3);
+  width: calc(var(--pw) * 0.36); height: calc(var(--ph) * 0.26);
+  transform: translateZ(calc(var(--dvd-front-z) + 0.5px));
+}
+.shelf-dvd__lip {
+  position: absolute; inset: 0; display: block; border-radius: 1px;
+  background: linear-gradient(180deg, var(--dvd-body-hi), var(--dvd-body));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-ink-rgb) / 0.3);
+}
+.shelf-dvd__deck {
+  position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--pw) * 0.4); display: block;
+  transform-origin: 50% 0; transform: rotateX(-90deg);
+  background: radial-gradient(circle at 50% calc(var(--tw) * 0.165), var(--dvd-slot) 0 calc(var(--tw) * 0.16), transparent calc(var(--tw) * 0.162)), var(--dvd-deck);
+}
+/* A disc: silver, its hole and clear rim, the label printed between */
+.shelf-dvd__disc, .shelf-dvdcase__disc {
+  display: block; border-radius: 50%; overflow: hidden; aspect-ratio: 1;
+  background:
+    radial-gradient(circle, transparent 0 8%, rgb(var(--c-white-rgb) / 0.55) 8.5% 13%, var(--dvd-disc) 13.5% 46%, var(--dvd-disc-hi) 47% 50%, transparent 50.5%),
+    conic-gradient(from 30deg, var(--dvd-disc), var(--dvd-disc-hi), var(--dvd-disc), var(--dvd-disc-hi), var(--dvd-disc));
+}
+.shelf-dvd__disc { position: absolute; left: 50%; top: calc(var(--tw) * 0.015); width: calc(var(--tw) * 0.3); translate: -50% 0; visibility: hidden; }
+.shelf-dvd__drawer.is-full .shelf-dvd__disc { visibility: visible; }
+.shelf-dvd__label {
+  position: absolute; inset: 14%; width: 72%; height: 72%; border-radius: 50%; object-fit: cover;
+  image-rendering: var(--tex-rendering);
+  mask: radial-gradient(circle, transparent 0 22%, var(--c-ink) 23%);
+}
+/* The screen while a disc is going in (case-dvd.js): the player's blue screen
+   with its message instead of the picture */
+.shelf-tv__osd {
+  position: absolute; inset: 0; z-index: 1; display: none; place-items: center;
+  background: var(--dvd-screen); color: var(--c-white);
+  font-family: var(--font-ui); font-size: calc(var(--th) * 0.12); letter-spacing: 0.08em;
+}
+.shelf-tv.is-loading .shelf-tv__osd { display: grid; }
+.shelf-tv.is-loading .shelf-tv__screen > :not(.shelf-tv__osd) { visibility: hidden; }
+.shelf-dvd__btns { position: absolute; left: 76%; top: 38%; width: 13%; height: 24%; display: flex; gap: 12%; }
+.shelf-dvd__btns i { flex: 1; border-radius: 50%; background: var(--dvd-body-lo); box-shadow: inset 0 1px 0 rgb(var(--c-white-rgb) / 0.3); }
+.shelf-dvd__power {
+  position: absolute; right: 3%; top: 34%; width: 4%; height: 32%; border-radius: 1px;
+  background: var(--dvd-body-lo); box-shadow: 0 0 3px rgb(var(--dvd-vfd-rgb) / 0.7);
+}
 @media (prefers-reduced-motion: reduce) {
   .shelf-tv, .shelf-tv__turn { animation: none; }
   .shelf-tv__turn { transform: rotateY(-22deg); }

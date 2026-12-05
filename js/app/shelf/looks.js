@@ -1,7 +1,7 @@
 /* shelf/looks.js: the "looks" a floor can give its pop-out figures (App.looks),
    and popArt(), which builds the figure for an entry. Pure functions: data in,
    HTML out. Styled in css/shelf-looks.css; colours are the theme's --book-*,
-   --disc-*, --cart-*, --snes-*, --tv-*, --proj-*, --ps1-*, --ps2-*, --x360-* and --ds-* tokens.
+   --disc-*, --cart-*, --snes-*, --tv-*, --dvd-*, --proj-*, --ps1-*, --ps2-*, --x360-* and --ds-* tokens.
 
    A floor picks one in content.js with look: "name" or "name modifier"
    ("disc black"): the name picks the look, the modifier is a variant of it.
@@ -90,11 +90,20 @@
     </span></span>`;
 
   // look: "tv" (anime): the entry on a 90s CRT. A deep box with the tube bulging
-  // out the back, rabbit ears, and a side panel of knobs. The picture plays on
+  // out the back, rabbit ears, and a side panel of knobs, standing on a DVD
+  // player (a slim box in the same turn, so they sway together). The player's
+  // drawer (closed, its disc hidden) and the screen's on-screen display (empty)
+  // are for the anime floor's DVD shelf (case-dvd.js), which loads the disc. The picture plays on
   // the screen, and the score swap happens there too, as an on-screen display,
   // so the hologram glitch between them reads as channel static.
   const tvScore = (item) =>
     `<span class="shelf-tv__score${item.score >= 9 ? " is-top" : ""}">${item.score ? `${+item.score}<small>/10</small>` : "?"}</span>`;
+  // A DVD for the player: the entry's picture as the disc's printed label (its
+  // hole and rim are drawn by the CSS). Also used by case-dvd.js for the disc
+  // that comes out of its case.
+  const discLabel = (item) => (item.image
+    ? `<img class="shelf-dvd__label" src="${esc(item.image)}" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" />`
+    : "");
   const tv3d = (item) => {
     const screen = item.image && item.score
       ? `<span class="shelf-holo"><span class="shelf-holo__a">${shelfArt(item)}</span><span class="shelf-holo__b">${tvScore(item)}</span></span>`
@@ -110,9 +119,20 @@
       <span class="shelf-tv__face shelf-tv__right"></span>
       <span class="shelf-tv__face shelf-tv__top"></span>
       <span class="shelf-tv__face shelf-tv__front">
-        <span class="shelf-tv__screen">${screen}</span>
+        <span class="shelf-tv__screen">${screen}<span class="shelf-tv__osd"></span></span>
         <span class="shelf-tv__panel"><span class="shelf-tv__knob"></span><span class="shelf-tv__knob"></span><span class="shelf-tv__grille"></span><span class="shelf-tv__led"></span></span>
       </span>
+      <span class="shelf-dvd__face shelf-dvd__back"></span>
+      <span class="shelf-dvd__face shelf-dvd__left"></span>
+      <span class="shelf-dvd__face shelf-dvd__right"></span>
+      <span class="shelf-dvd__face shelf-dvd__top"></span>
+      <span class="shelf-dvd__face shelf-dvd__front">
+        <span class="shelf-dvd__tray"></span>
+        <span class="shelf-dvd__vfd"><i class="shelf-dvd__play"></i>0:42:17</span>
+        <span class="shelf-dvd__btns"><i></i><i></i><i></i><i></i></span>
+        <span class="shelf-dvd__power"></span>
+      </span>
+      <span class="shelf-dvd__drawer"><span class="shelf-dvd__deck"><span class="shelf-dvd__disc">${discLabel(item)}</span></span><span class="shelf-dvd__lip"></span></span>
     </span></span>`;
   };
 
@@ -240,7 +260,7 @@
     disc: { shape: disc3d, test: [".shelf-disc", ".shelf-disc__face", 7] },
     cart: { shape: cart3d, test: [".shelf-cart", ".shelf-cart__face", 6] },
     snes: { shape: snes3d, test: [".shelf-snes", ".shelf-snes__face, .shelf-snes .shelf-cart__face", 11] },
-    tv: { pop: tv3d, test: [".shelf-tv", ".shelf-tv__face", 10] },
+    tv: { pop: tv3d, test: [".shelf-tv", ".shelf-tv__face, .shelf-tv .shelf-dvd__face", 15] },
     projector: { pop: (item) => projector(popArt(item)), test: [".shelf-proj", ".shelf-proj__face", 5] },
     ps1: { pop: (item) => console3d(popArt(item, "disc black")), test: [".shelf-ps1", ".shelf-ps1__face, .shelf-ps1 .shelf-disc__face", 12] },
     ps2: { pop: (item) => console3d(popArt(item, "disc blue"), true), test: [".shelf-ps1--slim", ".shelf-ps1__face, .shelf-ps1--slim .shelf-disc__face", 12] },
@@ -289,5 +309,5 @@
             : block3d("?", "shelf-q");
   };
 
-  App.looks = { LOOKS, popArt };
+  App.looks = { LOOKS, popArt, discLabel };
 })();

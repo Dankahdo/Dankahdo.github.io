@@ -1,0 +1,268 @@
+/* shelf-case.css: the display furniture at the back of floors with case: "<style>"
+   (the Manga Shelf's bookcase), built by js/app/shelf/case.js.
+   Part of the site styles, split by feature. index.html loads the css/ files in
+   a fixed order (base first, motion last) and later files rely on earlier ones.
+
+   It stands on the floor behind the back row, hinged up from its bottom edge
+   like the pop-out figures but square to the floor (not turned to the camera).
+   Inside it, x runs across, y down and z out toward the front of the floor.
+   Every size comes from --cw, its width in px (a share of the floor's width,
+   set by case.js), so the depth can follow it too.
+
+   Three layers, each tuned in its own block below:
+   1. the shared carcass: back, sides, top, front frame, shelf boards, item slots;
+   2. the furniture style (.shelf-case--<style>): case.js reads --case-share (of
+      the floor's width), --case-per-row, --case-min-rows and --case-max-rows
+      (unset: no limit; a longer list is shown a stretch at a time) from it; it also
+      binds the carcass colours (--case-c*, --case-bk*);
+   3. what it holds ([data-look="<look>"] on the case, .shelf-case__item--<look>
+      per item): depth and shelf height to fit it (--case-deep, --case-row,
+      --case-sit, all shares of --cw or of the depth), the item itself, and
+      what in the figure holds still while it flies in (.is-flying).
+   --case-d (depth) and --case-in (how far the items sit back from the front)
+   are registered so case.js can read them in px. */
+@property --case-d { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --case-in { syntax: "<length>"; inherits: true; initial-value: 0px; }
+/* (and so are the frame and board, for cutting shelves to the window) */
+@property --frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --board { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --peek { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* 1. The carcass */
+.shelf-case {
+  --cw: 300px;
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.12;
+  --case-d: calc(var(--cw) * var(--case-deep));
+  --case-in: calc(var(--case-d) * var(--case-sit));
+  --frame: calc(var(--cw) * 0.03);
+  --board: calc(var(--cw) * 0.022);
+  --row-h: calc(var(--cw) * var(--case-row));
+  /* as wide as its fullest shelf of items (--per of them, --case-slot each, set
+     per kind), so the shelves end flush with the sides: --cw is only the unit
+     everything is measured in, not the width */
+  --case-slot: calc(var(--cw) * 0.062);
+  position: absolute; left: 50%; pointer-events: none;
+  width: calc(var(--frame) * 2 + var(--cw) * 0.024 + var(--per, 14) * var(--case-slot));
+  /* its foot just behind the floor plate's back edge */
+  bottom: calc(100% + var(--gap) + 34px);
+  height: calc(var(--rows) * var(--row-h) + var(--frame) * 2);
+  transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: translateX(-50%) rotateX(-90deg);
+}
+/* Back panel, two sides and the top, going back --case-d from the front */
+.shelf-case__back, .shelf-case__side, .shelf-case__top { position: absolute; display: block; }
+.shelf-case__back {
+  inset: 0; transform: translateZ(calc(var(--case-d) * -1));
+  background: linear-gradient(180deg, var(--case-bk-hi), var(--case-bk));
+}
+.shelf-case__side {
+  top: 0; bottom: 0; left: 0; width: var(--case-d); transform-origin: 0 50%; transform: rotateY(90deg);
+  background: linear-gradient(90deg, var(--case-c), var(--case-c-lo));
+}
+.shelf-case__side--r { left: 100%; }
+.shelf-case__top {
+  left: 0; right: 0; top: 0; height: var(--case-d); transform-origin: 50% 0; transform: rotateX(-90deg);
+  background: linear-gradient(180deg, var(--case-c-hi), var(--case-c));
+}
+/* The front frame, over the edges of the sides, top and bottom */
+.shelf-case::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: var(--frame) solid var(--case-c);
+  box-shadow: inset 0 0 0 1px var(--case-c-lo), 0 0 0 1px var(--case-c-lo);
+}
+/* The shelves: one row of items each, standing on a board. The board's top
+   runs back from the front (seen from above), its front edge is a strip. */
+.shelf-case__rows {
+  position: absolute; inset: var(--frame); transform-style: preserve-3d;
+  display: grid; grid-template-rows: repeat(var(--rows), 1fr);
+}
+.shelf-case__row {
+  position: relative; display: flex; align-items: flex-end; gap: 1px;
+  padding: 0 calc(var(--cw) * 0.012) var(--board); transform-style: preserve-3d;
+}
+.shelf-case__row::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--board);
+  background: linear-gradient(180deg, var(--case-c-hi), var(--case-c-lo));
+}
+.shelf-case__row::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: var(--board); height: var(--case-d);
+  transform-origin: 50% 100%; transform: rotateX(90deg);
+  background: linear-gradient(0deg, var(--case-c-hi), var(--case-c-lo));
+}
+/* An item's slot: standing on its board, set back from the front. --v and --ht
+   (and data-tone) are small steady differences between entries, for each kind
+   to use as it likes. A picked one has left the furniture. */
+.shelf-case__item {
+  /* each takes a share of what its shelf has left over, by its thickness, so a
+     shelf with a spine fewer (or a little thinner) still fills edge to edge */
+  position: relative; display: block; flex: var(--v) 1 auto;
+  height: calc(var(--ht) * 100%);
+  transform: translateZ(calc(var(--case-in) * -1));
+}
+.shelf-case__item.is-out { visibility: hidden; }
+/* A list longer than it holds (case.js build()): one tall piece of furniture,
+   a stretch of it at a time, carrying on up out of sight (no top, the carcass
+   fading out) with a glimpse (--peek, a share of a shelf, --case-peek) of the
+   shelf before the stretch fading out there. Its foot is real: it stands on
+   the floor, and the next stretch rises from behind the bottom rail. The rows
+   run one shelf up, so the glimpse ends at the window's top. */
+.shelf-case.is-long {
+  --peek: calc(var(--row-h) * var(--case-peek, 0.6));
+  --win: calc(var(--rows) * var(--row-h) + var(--peek));
+  height: calc(var(--win) + var(--frame) * 2);
+}
+.shelf-case.is-long:not(.is-first) .shelf-case__top { display: none; }
+.shelf-case.is-long:not(.is-first)::after { border-top-width: 0; }
+.shelf-case.is-long:not(.is-first) :is(.shelf-case__side, .shelf-case__back),
+.shelf-case.is-long:not(.is-first)::after {
+  mask-image: linear-gradient(180deg, transparent, var(--c-ink) calc(var(--frame) + var(--peek)));
+}
+/* The first stretch is the real top (case.js .is-first): top and frame, no
+   glimpse; shelves scrolling in from above slide out from under the top */
+.shelf-case.is-long.is-first { --peek: 0px; }
+/* an item or board strip fades by where it is in the window (--fy, its top,
+   from case.js place()): clear at its top, whole a glimpse's height in, cut
+   off at its foot */
+.shelf-case.is-long .shelf-case__item,
+.shelf-case.is-long .shelf-case__row::before {
+  mask-image: linear-gradient(180deg,
+    transparent calc(var(--fy, 0px) * -1), var(--c-ink) calc(var(--peek) - var(--fy, 0px)),
+    var(--c-ink) calc(var(--win) - var(--fy, 0px)), transparent calc(var(--win) - var(--fy, 0px)));
+}
+/* (a board strip's top is the row's --fy) */
+.shelf-case.is-long .shelf-case__row::after { opacity: var(--board-a, 1); }
+.shelf-case.is-long .shelf-case__rows {
+  inset: auto var(--frame); top: calc(var(--frame) + var(--peek) - var(--row-h));
+  height: calc((var(--rows) + 2) * var(--row-h)); grid-template-rows: none; grid-auto-rows: var(--row-h);
+}
+/* a glimpse lying over the other stretch's shelves while it scrolls in */
+.shelf-case__row.is-dup, .shelf-case__row.is-dup *, .shelf-case__row.is-dup::before, .shelf-case__row.is-dup::after { visibility: hidden !important; }
+/* The figures here fly in from the furniture (case.js) rather than spring up,
+   and appear at once rather than fade in: a fade on the figure's 3D container
+   flattens it, and in the flight's first frames, which are mostly depth (the
+   slot is far behind the tile), that drew it well off its slot until the fade
+   ended. The tag and name fade on their own (case.js). */
+.shelf-layer.has-case .shelf-tile { --pop: 1; }
+.shelf-layer.has-case .shelf-pop { transition: none; }
+/* ...and fly back into it when another is picked, so the tile left behind keeps
+   its figure showing until it's home, instead of fading it out (a fade on the
+   figure's 3D container would flatten it to a card for the length of the fade) */
+.shelf-tile.is-returning .shelf-pop { opacity: 1; transition: none; }
+
+/* 2. Furniture styles */
+/* "wood": a plain wooden bookcase */
+.shelf-case--wood {
+  /* holds 28: a longer list (the Manga catalog) shows the stretch of whole pages
+     around the page shown */
+  --case-share: 0.36; --case-per-row: 14; --case-min-rows: 2; --case-max-rows: 2;
+  --case-c: var(--case-wood); --case-c-hi: var(--case-wood-hi); --case-c-lo: var(--case-wood-lo);
+  --case-bk: var(--case-back); --case-bk-hi: var(--case-back-hi);
+}
+
+/* 3. What it holds */
+/* look "book": volumes, spine out. Deep enough for the tallest volume (a
+   tankobon is 0.7 as wide as it's tall), or they stick out the back and look
+   too long as they come out. */
+.shelf-case[data-look="book"] {
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.12;
+  /* an average spine (--v averages about 1.015) and the 1px between spines */
+  --case-slot: calc(var(--cw) * 0.062 * 1.015 + 1px);
+}
+.shelf-case__item--book {
+  width: calc(var(--cw) * 0.062 * var(--v)); max-width: calc(var(--cw) * 0.062 * var(--v) * 1.25);
+  overflow: hidden; border-radius: 1px;
+  background: linear-gradient(90deg, rgb(var(--c-white-rgb) / 0.18), transparent 30%, rgb(var(--c-ink-rgb) / 0.3)), var(--c);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-ink-rgb) / 0.45);
+}
+.shelf-case__item--book[data-tone="1"] { --c: var(--case-book-1); }
+.shelf-case__item--book[data-tone="2"] { --c: var(--case-book-2); }
+.shelf-case__item--book[data-tone="3"] { --c: var(--case-book-3); }
+.shelf-case__item--book[data-tone="4"] { --c: var(--case-book-4); }
+.shelf-case__item--book .shelf-case__art {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%;
+  image-rendering: var(--tex-rendering); filter: brightness(0.55) saturate(1.2);
+}
+.shelf-case__item--book .shelf-case__title {
+  position: absolute; inset: 7% 0; writing-mode: vertical-rl; text-align: center; overflow: hidden; white-space: nowrap;
+  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.03); line-height: calc(var(--cw) * 0.062 * var(--v));
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+  text-shadow: 1px 1px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+/* the volume's sway holds while it flies (the flight ends where it starts) */
+.shelf-pop__icon.is-flying .shelf-book__turn { animation: none; }
+
+/* look "tv" (anime): DVD cases, spine out: black plastic round a printed
+   insert (the cover's left-hand strip, darkened) with the title down it. All
+   the same size, as DVD cases are. The figure (the TV) doesn't fly: a case does,
+   built and flown by case-dvd.js (.shelf-dvdcase below). */
+.shelf-case[data-look="tv"] {
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
+  --case-slot: calc(var(--cw) * 0.048 + 1px);
+}
+.shelf-case__item--tv {
+  width: calc(var(--cw) * 0.048); max-width: calc(var(--cw) * 0.06); height: 92%; border-radius: 1px;
+  background: var(--dvd-case); box-shadow: inset 0 0 0 1px var(--dvd-case-hi);
+}
+.shelf-case__item--tv .shelf-case__art {
+  position: absolute; inset: 4% 16%; width: 68%; height: 92%; object-fit: cover; object-position: 0 50%;
+  image-rendering: var(--tex-rendering); filter: brightness(0.6) saturate(1.2);
+}
+.shelf-case__item--tv .shelf-case__title {
+  position: absolute; inset: 8% 0; writing-mode: vertical-rl; text-align: center; overflow: hidden; white-space: nowrap;
+  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.026); line-height: calc(var(--cw) * 0.048);
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+  text-shadow: 1px 1px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+/* The case that comes out for the TV: a box (--kw x --kh x --kd, from the TV's
+   --tw) of black plastic, the spine on its left, the front cover a lid hinged
+   on that edge (it opens with rotate), the disc lying inside. It sits in the
+   TV's own frame (.shelf-tv), centred on its top-left corner, and case-dvd.js
+   moves it with translate/rotate/scale. */
+.shelf-dvdcase {
+  --kh: calc(var(--tw) * 0.5); --kw: calc(var(--kh) * 0.71); --kd: calc(var(--kh) * 0.075);
+  /* (less the tile's rise since it was put there, --lift-at: it stands in
+     front of the shelf, not on the tile) */
+  position: absolute; left: calc(var(--kw) / -2); top: calc(var(--kh) / -2 + var(--lift) - var(--lift-at, var(--lift)));
+  width: var(--kw); height: var(--kh);
+  display: block; transform-style: preserve-3d; pointer-events: none;
+}
+.shelf-dvdcase__face {
+  position: absolute; display: block; backface-visibility: hidden; overflow: hidden;
+  left: calc((var(--kw) - var(--fw)) / 2); top: calc((var(--kh) - var(--fh)) / 2); width: var(--fw); height: var(--fh);
+  background: linear-gradient(90deg, var(--dvd-case-hi), var(--dvd-case) 30%);
+}
+.shelf-dvdcase__back, .shelf-dvdcase__inside, .shelf-dvdcase__cover, .shelf-dvdcase__lining { --fw: var(--kw); --fh: var(--kh); }
+.shelf-dvdcase__back { transform: rotateY(180deg) translateZ(calc(var(--kd) / 2)); }
+/* inside, behind the disc: the hub that holds it */
+.shelf-dvdcase__inside {
+  transform: translateZ(calc(var(--kd) / -2 + 0.5px));
+  background: radial-gradient(circle, var(--dvd-case-hi) 0 7%, var(--dvd-case) 7.5%);
+}
+.shelf-dvdcase__spine, .shelf-dvdcase__edge--r { --fw: var(--kd); --fh: var(--kh); }
+.shelf-dvdcase__spine { transform: rotateY(-90deg) translateZ(calc(var(--kw) / 2)); }
+.shelf-dvdcase__edge--r { transform: rotateY(90deg) translateZ(calc(var(--kw) / 2)); }
+.shelf-dvdcase__edge--t, .shelf-dvdcase__edge--b { --fw: var(--kw); --fh: var(--kd); }
+.shelf-dvdcase__edge--t { transform: rotateX(90deg) translateZ(calc(var(--kh) / 2)); }
+.shelf-dvdcase__edge--b { transform: rotateX(-90deg) translateZ(calc(var(--kh) / 2)); }
+.shelf-dvdcase__lid {
+  position: absolute; inset: 0; display: block; transform-style: preserve-3d;
+  transform-origin: 0 50%; translate: 0 0 calc(var(--kd) / 2);
+}
+.shelf-dvdcase__cover img, .shelf-dvdcase__lining img {
+  position: absolute; inset: 3%; width: 94%; height: 94%; object-fit: cover; image-rendering: var(--tex-rendering);
+}
+.shelf-dvdcase__lining { transform: rotateY(180deg); background: linear-gradient(90deg, var(--dvd-case), var(--dvd-case-hi)); }
+.shelf-dvdcase__disc {
+  /* the same size as the one on the player's deck, so the hand-over is seamless */
+  position: absolute; left: calc((var(--kw) - var(--tw) * 0.3) / 2); top: calc((var(--kh) - var(--tw) * 0.3) / 2); width: calc(var(--tw) * 0.3);
+  transform: translateZ(calc(var(--kd) / -2 + 1.5px));
+}
+/* Picked away from: the TV goes with its tile while its case goes home */
+.shelf-tv.is-away { visibility: hidden; }
+.shelf-tv.is-away .shelf-dvdcase { visibility: visible; }
+.shelf-pop:has(.shelf-tv.is-away) :is(.shelf-pop__tag, .shelf-pop__name) { visibility: hidden; }
+/* A look with no STOW entry in case.js yet (it warns): plain blocks */
+.shelf-case__item--plain {
+  width: calc(var(--cw) * 0.06 * var(--v));
+  background: linear-gradient(90deg, var(--case-c-hi), var(--case-c-lo));
+}

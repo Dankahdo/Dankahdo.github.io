@@ -63,12 +63,14 @@
   // mouse, and elementFromPoint at points over the title's and the name's text
   // returns whatever is really in front there. A freshly built figure is at the
   // start of its animations, so this measures the same pose every run; the score
-  // half of a picture/score swap is hidden then, so it's left out.
+  // half of a picture/score swap is hidden then, so it's left out. So is a DVD
+  // case (case-dvd.js): it's built into the TV but stands in front of the shelf,
+  // far behind the figure.
   const COVER_LIMIT = 0;
   const SOLID = '[class*="__face"], .ps1-tex, .shelf-3d__face, .shelf-ps1__lid, .shelf-proj__reel';
   const coverStyle = `.shelf-pop, .shelf-pop * { pointer-events: none !important; }
     .shelf-pop__icon :is(${SOLID}), .shelf-pop__name, .shelf-tile__label { pointer-events: auto !important; }
-    .shelf-holo__b, .shelf-holo__b * { pointer-events: none !important; }`;
+    .shelf-holo__b, .shelf-holo__b *, .shelf-pop__icon .shelf-dvdcase * { pointer-events: none !important; }`;
   // The share of points over el's text where a part of fig is in front
   const coveredShare = (el, fig) => {
     const range = document.createRange();
@@ -96,7 +98,10 @@
       hover(t);
       await sleep(20);
       const fig = t.querySelector(".shelf-pop__icon");
-      fig.getAnimations().forEach((a) => a.finish()); // a figure flying in (bookcase) lands first
+      // figures flying in or home (display furniture) land first; headless Chrome
+      // doesn't reliably fire their finish events, so settle() lands them by hand
+      App.cases.settle(layer());
+      fig.getAnimations().forEach((a) => a.finish());
       const shaped = def ? fig.querySelectorAll(`${def.test[0]} ${def.test[1]}`).length === def.test[2] : !fig.querySelector(roots);
       if (!shaped) wrong++;
       document.head.append(style);
@@ -107,14 +112,20 @@
       style.remove();
     }
     check(def ? `${name}: pictures pop out in the ${look} look` : `${name}: plain pop-outs`, !wrong, `${wrong} of ${withPic.length} wrong`);
-    // A bookcase floor: a spine per entry, and only the picked entry's book is out
-    if (node.bookcase) {
-      const books = [...layer().querySelectorAll(".shelf-case__book")];
+    // A floor with display furniture: an item per entry (or, for a long list, a
+    // run of them taking in every tile on the page), and only the picked one is out
+    if (node.case) {
+      // (not the glimpses of the shelves before and after a long list's stretch)
+      const items = [...layer().querySelectorAll(".shelf-case__row:not(.shelf-case__row--peek) > .shelf-case__item")];
+      const at = items.map((b) => +b.dataset.i);
       const want = (node.entries || []).length;
-      check(`${name}: the bookcase has a book per entry`, books.length === want, `${books.length} books for ${want} entries`);
-      const out = books.filter((b) => b.classList.contains("is-out"));
+      const run = at.every((n, k) => n === at[0] + k);
+      const onPage = tiles().filter((t) => !t.classList.contains("is-empty")).every((t) => at.includes(+t.dataset.i));
+      check(`${name}: the case holds the entries`, items.length && run && onPage && (items.length === want || at[0] % tiles().length === 0),
+        `${items.length} items (from ${at[0]}) for ${want} entries`);
+      const out = items.filter((b) => b.classList.contains("is-out"));
       const picked = withPic[withPic.length - 1];
-      check(`${name}: only the picked book is out of the bookcase`, out.length === 1 && out[0] === books[+picked?.dataset.i], `${out.length} out`);
+      check(`${name}: only the picked item is out of the case`, out.length === 1 && out[0].dataset.i === picked?.dataset.i, `${out.length} out`);
     }
     check(`${name}: pop-outs leave the title and name clear`, worst.share <= COVER_LIMIT,
       `tile ${worst.tile}: the figure covers ${Math.round(worst.share * 100)}% of the ${worst.what}`);

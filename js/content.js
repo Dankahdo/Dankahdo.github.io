@@ -53,8 +53,11 @@ window.SITE = {
   //            The first word picks the look, a second is a variant of it. A
   //            misspelt look shows the plain picture and warns in the console.
   //            The looks are listed in LOOKS in js/app/shelf/looks.js.
-  //   bookcase: true puts a bookcase at the back of the floor with a spine for
-  //            every entry; a picked entry's book flies out of it to its tile.
+  //   case: "wood" puts display furniture at the back of the floor ("wood": a
+  //            bookcase) holding every entry; a picked entry flies out of it to
+  //            its tile. What stands in it follows the floor's look (book:
+  //            spines); the kinds are in STOW in js/app/shelf/case.js, the
+  //            furniture styles in css/shelf-case.css.
   //   entries: the items on that floor. Each entry can have:
   //     { title: "RX-78-2 Gundam (HG)",          // shown on the tile and nameplate
   //       image: "assets/shelf/kits/rx78.png",  // optional PS1 texture
@@ -75,7 +78,8 @@ window.SITE = {
           description: "Every series and film I've watched, with ratings and what I'm on right now.",
           // Imported from AniList into js/data/anilist.js (see tools/anilist-import.ps1)
           source: "anime",
-          look: "tv", // plays on a little CRT
+          look: "tv", // plays on a little CRT on a DVD player
+          case: "wood", // ...whose DVD comes out of a case on a shelf at the back
         },
         {
           title: "Manga",
@@ -84,6 +88,7 @@ window.SITE = {
           description: "Every manga I've read or am still reading, with ratings.",
           source: "manga",
           look: "book", // covers pop out as little 3D volumes
+          case: "wood", // ...out of a bookcase at the back (a stretch of the list at a time)
         },
         {
           title: "Physical Manga",
@@ -94,7 +99,7 @@ window.SITE = {
           // pictures and scores come from the Manga list
           source: "mangaShelf",
           look: "book",
-          bookcase: true, // a bookcase at the back that the volumes come out of
+          case: "wood", // a bookcase at the back that the volumes come out of
         },
       ],
     },

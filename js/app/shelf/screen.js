@@ -3,7 +3,7 @@
    a floor (B1) to its entries, or to its sub-categories if it has `children`
    (e.g. Anime Log -> Anime / Manga on B1 -> entries on B2).
    The tree comes from shelf/model.js, tile markup from shelf/tiles.js, page
-   turns from shelf/conveyor.js and the Manga Shelf's bookcase from shelf/bookcase.js; this file owns the state, the floors, the info
+   turns from shelf/conveyor.js and the display furniture (the Manga Shelf's bookcase) from shelf/case.js; this file owns the state, the floors, the info
    bar, search/sort/filter and all the input handling. */
 (() => {
   const { $, esc, icon, sfx } = App;
@@ -122,7 +122,7 @@
         ariaLabel: `${c.title}, ${statusOf(c)}. Open`,
       }))
       .join("");
-    App.bookcase.mount(el, node, []);
+    App.cases.mount(el, node, []);
     centerFloor(el, node.children.length, d);
     if (d > 0) {
       el.dataset.label = node.short || node.title;
@@ -152,7 +152,7 @@
           html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
         }
         el.innerHTML = html.join("");
-        App.bookcase.mount(el, node, entries());
+        App.cases.mount(el, node, entries(), { page, size: ps });
         el.classList.remove("is-centered");
         el.dataset.label = node.short || node.title;
         el.setAttribute("aria-label", `${node.title} entries`);
@@ -168,7 +168,7 @@
   // keeps the same height on every floor
   const fillBlank = (d) => {
     layers[d].innerHTML = Array.from({ length: pageSize() }, (_, i) => emptySlot(i)).join("");
-    App.bookcase.mount(layers[d], null, []);
+    App.cases.mount(layers[d], null, []);
     layers[d].classList.remove("is-centered");
   };
 
@@ -189,7 +189,10 @@
   // Only the selected tile carries its pop-out figure, built here by pop() (and the
   // one just left keeps its figure while it fades out, until the next change).
   // The rest are emptied, so hidden figures run no animations, and a figure's
-  // loops start from the beginning each time its tile is picked.
+  // loops start from the beginning each time its tile is picked. A figure
+  // flying back into display furniture (.is-returning, shelf/case.js) is left
+  // alone: case.js empties it once it's home, or turns it round if it's picked
+  // again on the way.
   const markSelected = (grid, i, pop) =>
     grid.querySelectorAll(":scope > .shelf-tile").forEach((t) => { // not the conveyor's preview tiles
       const on = +t.dataset.i === i;
@@ -198,7 +201,7 @@
       t.tabIndex = on ? 0 : -1;
       t.setAttribute("aria-current", on ? "true" : "false");
       const icon = t.querySelector(".shelf-pop__icon");
-      if (!icon) return; // empty slots have no figure
+      if (!icon || t.classList.contains("is-returning")) return; // empty slots have no figure
       if (on && !was) icon.innerHTML = pop();
       else if (!on && !was && icon.firstChild) icon.textContent = "";
     });
@@ -224,7 +227,7 @@
       if (i !== state.sel[d]) {
         state.sel[d] = i;
         markSelected(el, i, () => popArt(entries()[i], node.look));
-        App.bookcase.pick(el, i);
+        App.cases.pick(el, i);
         const e = entries()[i];
         const filtered = !entries().length && (node.entries || []).length;
         setInfo(

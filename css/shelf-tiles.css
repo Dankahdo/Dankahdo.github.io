@@ -12,7 +12,7 @@
   border: 3px solid var(--c-frame); border-radius: 2px;
   box-shadow: inset 0 0 0 2px var(--c-frame-ink);
   transform: translateZ(var(--lift)); transform-style: preserve-3d;
-  transition: --lift 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), --pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), border-color 0.18s, box-shadow 0.18s;
+  transition: --lift var(--t-lift) var(--ease-lift), --pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), border-color 0.18s, box-shadow 0.18s;
 }
 /* Pointing: only a flat square at floor level catches the mouse, never the
    raised block, its sides or its figure. They rise and spring as you hover, and
@@ -88,8 +88,10 @@
 }
 .shelf-tile:hover { --lift: 16px; }
 .shelf-tile:hover .shelf-tile__art { filter: none; }
+/* --lift-to: the height it's rising to (--lift is still on its way there), for
+   figures that fly in (shelf/case.js) */
 .shelf-tile.is-selected {
-  --lift: 30px;
+  --lift-to: 30px; --lift: var(--lift-to);
   --pop: 1;
   border-color: var(--c-accent);
   box-shadow: inset 0 0 0 2px rgb(var(--c-white-rgb) / 0.4), 0 0 24px 4px rgb(var(--c-accent-rgb) / 0.55);
@@ -100,7 +102,7 @@
 /* Locked (clicked) entry: raised higher, the cursor stops blinking and holds a
    solid double frame, so it reads as "picked" rather than "pointed at" */
 .shelf-layer.is-locked .shelf-tile.is-selected {
-  --lift: 42px;
+  --lift-to: 42px;
   animation: none;
   border-color: var(--c-white);
   box-shadow: inset 0 0 0 2px var(--c-accent), 0 0 0 3px var(--c-accent), 0 0 38px 10px rgb(var(--c-accent-rgb) / 0.7);
