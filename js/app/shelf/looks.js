@@ -168,6 +168,8 @@
   // than the 4:3 screen) and the score sits on the touch screen below, so both
   // show at once instead of taking turns. The bottom half has the D-pad, the
   // ABXY buttons, Start/Select and the power light; the top half the speakers.
+  // Now and then it closes, stands up on end and pops its game card (the cover on
+  // its label) out of the slot in the back edge, takes it back and opens again.
   const dsScore = (item) =>
     item.score
       ? `<span class="shelf-ds__score${item.score >= 9 ? " is-top" : ""}">${+item.score}<small>/10</small></span>`
@@ -177,8 +179,9 @@
       ? `<span class="shelf-ds__blur">${shelfArt(item)}</span>${shelfArt(item)}`
       : dsScore(item) || `<span class="shelf-ds__score">?</span>`;
     const bottom = item.image ? dsScore(item) : "";
-    return `<span class="shelf-ds"><span class="shelf-ds__turn">
+    return `<span class="shelf-ds"><span class="shelf-ds__turn"><span class="shelf-ds__flip">
       <span class="shelf-ds__base">
+        <span class="shelf-ds__card"><span class="shelf-ds__label">${item.image ? shelfArt(item) : ""}</span></span>
         <span class="shelf-ds__face shelf-ds__front"><span class="shelf-ds__switch"></span></span>
         <span class="shelf-ds__face shelf-ds__back"></span>
         <span class="shelf-ds__face shelf-ds__left"></span>
@@ -199,10 +202,11 @@
         </span>
         <span class="shelf-ds__face shelf-ds__outer"></span>
         <span class="shelf-ds__face shelf-ds__rim"></span>
+        <span class="shelf-ds__face shelf-ds__foot"></span>
         <span class="shelf-ds__face shelf-ds__lside"></span>
         <span class="shelf-ds__face shelf-ds__rside"></span>
       </span>
-    </span></span>`;
+    </span></span></span>`;
   };
 
   const LOOKS = {
@@ -214,7 +218,7 @@
     projector: { pop: (item) => projector(popArt(item)), test: [".shelf-proj", ".shelf-proj__face", 5] },
     ps1: { pop: (item) => console3d(popArt(item, "disc black")), test: [".shelf-ps1", ".shelf-ps1__face, .shelf-ps1 .shelf-disc__face", 12] },
     ps2: { pop: (item) => console3d(popArt(item, "disc blue"), true), test: [".shelf-ps1--slim", ".shelf-ps1__face, .shelf-ps1--slim .shelf-disc__face", 12] },
-    ds: { pop: ds3d, test: [".shelf-ds", ".shelf-ds__face", 10] },
+    ds: { pop: ds3d, test: [".shelf-ds", ".shelf-ds__face", 11] },
   };
 
   // A misspelt look would quietly fall back to the plain picture: say so, once

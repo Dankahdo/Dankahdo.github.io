@@ -628,7 +628,7 @@
   .shelf-tv__turn { transform: rotateY(-22deg); }
 }
 
-/* An open DS Lite (look: "ds"): two slabs, the bottom half lying on the tile and
+/* An open DS Lite (look: "ds"), red and black like the Crimson/Black one: black inside and all over the bottom half, red only on the outside of the top half (its edges show both layers). Two slabs, the bottom half lying on the tile and
    the top half hinged at its back edge, leaning back a little past upright so its
    screen faces up at the camera. Proportions are the real ones (133 x 74 mm, each
    half about 10.7 mm thick), sized from --dw; the screens are drawn a bit larger
@@ -649,23 +649,42 @@
   translate: 0 0 calc(var(--dd) * -0.55);
   margin-top: calc(var(--dd) * 0.95);
 }
+/* One 12 s loop over three boxes: the turn sways while the DS is open, and holds
+   still meanwhile; the lid (below) closes and opens; the flip tips the closed DS
+   up over its front edge (as a hand would) onto its end, hinge edge on top, while the card (below) pops out of that edge:
+     0-45% open, swaying     45-52% lid shuts     52-58% stands up
+     60-64% card pops out    74-78% card back in  78-84% lies down
+     84-92% lid opens        92-100% sways again */
 .shelf-ds__turn {
   position: absolute; inset: 0; transform-style: preserve-3d;
-  animation: ss-ds-sway 3.6s ease-in-out infinite alternate;
+  animation: ss-ds-sway 12s ease-in-out infinite;
 }
 @keyframes ss-ds-sway {
-  from { transform: rotateY(-24deg); }
-  to { transform: rotateY(18deg); }
+  0%, 100% { transform: rotateY(-24deg); }
+  11% { transform: rotateY(18deg); }
+  22% { transform: rotateY(-24deg); }
+  33% { transform: rotateY(18deg); }
+  45%, 92% { transform: rotateY(-14deg); }
+}
+.shelf-ds__flip {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform-origin: 50% 100% calc(var(--dd) / 2);
+  animation: ss-ds-flip 12s ease-in-out infinite;
+}
+@keyframes ss-ds-flip {
+  0%, 52%, 84%, 100% { transform: translateZ(0) rotateX(0deg); }
+  /* drawn back a little as it stands, so it stays clear of the tile's title */
+  58%, 78% { transform: translateZ(calc(var(--dt) * -2.5)) rotateX(-90deg); }
 }
 .shelf-ds__face {
   position: absolute; display: block; backface-visibility: hidden;
-  background: linear-gradient(180deg, var(--ds-shell), var(--ds-shell-lo));
+  background: linear-gradient(180deg, var(--ds-body), var(--ds-body-lo));
 }
 /* The bottom half: a slab --dw x --dt x --dd, its centre at the turn's centre */
 .shelf-ds__base { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--dt); transform-style: preserve-3d; }
 .shelf-ds__front, .shelf-ds__back { inset: 0; }
 .shelf-ds__front { transform: translateZ(calc(var(--dd) / 2)); border-radius: 0 0 3px 3px; }
-.shelf-ds__back { transform: rotateY(180deg) translateZ(calc(var(--dd) / 2)); background: var(--ds-shell-lo); }
+.shelf-ds__back { transform: rotateY(180deg) translateZ(calc(var(--dd) / 2)); background: var(--ds-body-lo); }
 .shelf-ds__left, .shelf-ds__right { top: 0; left: calc((var(--dw) - var(--dd)) / 2); width: var(--dd); height: 100%; }
 .shelf-ds__left { transform: rotateY(-90deg) translateZ(calc(var(--dw) / 2)); }
 .shelf-ds__right { transform: rotateY(90deg) translateZ(calc(var(--dw) / 2)); }
@@ -673,7 +692,7 @@
 .shelf-ds__top {
   left: 0; top: calc((var(--dt) - var(--dd)) / 2); width: 100%; height: var(--dd); border-radius: 4px;
   transform: rotateX(90deg) translateZ(calc(var(--dt) / 2));
-  background: linear-gradient(180deg, var(--ds-shell-lo), var(--ds-shell) 10%, var(--ds-shell-hi));
+  background: linear-gradient(180deg, var(--ds-body-lo), var(--ds-body) 10%, var(--ds-body-hi));
 }
 /* The power switch, on the front edge at the right */
 .shelf-ds__switch { position: absolute; right: 9%; top: 32%; width: 7%; height: 36%; border-radius: 1px; background: var(--ds-ink); }
@@ -682,19 +701,68 @@
 .shelf-ds__lid {
   position: absolute; left: 0; bottom: var(--dt); width: 100%; height: var(--dd);
   transform-style: preserve-3d; transform-origin: 50% 100%;
-  transform: translateZ(calc(var(--dd) / -2 + var(--dt) / 2)) rotateX(var(--d-open));
+  /* open: its back flush with the bottom half's back, leaning back. Shut: turned
+     down flat onto the bottom half (from the foot it lies forward, so it's moved
+     back half a depth and up half its thickness) */
+  --open: translate3d(0, 0, calc(var(--dd) / -2 + var(--dt) / 2)) rotateX(var(--d-open));
+  --shut: translate3d(0, calc(var(--dt) / -2), calc(var(--dd) / -2)) rotateX(-90deg);
+  transform: var(--open);
+  animation: ss-ds-lid 12s infinite;
+}
+@keyframes ss-ds-lid {
+  0%, 45% { transform: var(--open); animation-timing-function: ease-in; }
+  52%, 84% { transform: var(--shut); animation-timing-function: ease-out; }
+  90% { transform: translate3d(0, 0, calc(var(--dd) / -2 + var(--dt) / 2)) rotateX(calc(var(--d-open) + 6deg)); }
+  93%, 100% { transform: var(--open); }
 }
 .shelf-ds__inner, .shelf-ds__outer { inset: 0; border-radius: 4px; }
 .shelf-ds__inner {
   transform: translateZ(calc(var(--dt) / 2));
   display: flex; align-items: center; justify-content: space-around;
-  background: linear-gradient(180deg, var(--ds-shell-hi), var(--ds-shell) 55%, var(--ds-shell-lo));
+  background: linear-gradient(180deg, var(--ds-body-hi), var(--ds-body) 55%, var(--ds-body-lo));
 }
-.shelf-ds__outer { transform: rotateY(180deg) translateZ(calc(var(--dt) / 2)); }
-.shelf-ds__rim { left: 0; top: calc(var(--dt) / -2); width: 100%; height: var(--dt); transform: rotateX(90deg); background: var(--ds-shell-hi); }
+/* The outside: glossy red with a sweep of light across it and the DS logo (two
+   rounded screens, one above the other) in the middle */
+.shelf-ds__outer {
+  transform: rotateY(180deg) translateZ(calc(var(--dt) / 2)); border-radius: 6px;
+  background:
+    linear-gradient(118deg, transparent 22%, rgb(var(--c-white-rgb) / 0.32) 38%, rgb(var(--c-white-rgb) / 0.08) 50%, transparent 62%),
+    radial-gradient(120% 90% at 30% 15%, var(--ds-shell-hi), var(--ds-shell) 45%, var(--ds-shell-lo));
+}
+.shelf-ds__outer::before, .shelf-ds__outer::after {
+  content: ""; position: absolute; left: 44%; width: 12%; height: 13%; border-radius: 22%;
+  box-shadow: inset 0 0 0 1.5px var(--ds-shell-lo), 0 1px 0 rgb(var(--c-white-rgb) / 0.25);
+}
+.shelf-ds__outer::before { top: 35%; }
+.shelf-ds__outer::after { top: 52%; }
+/* The edges: red, the outer shell wrapping round them, with the black inside
+   showing only as a thin line at the inner side */
+.shelf-ds__rim { left: 0; top: calc(var(--dt) / -2); width: 100%; height: var(--dt); transform: rotateX(90deg); background: linear-gradient(180deg, var(--ds-shell-hi) 0 78%, var(--ds-body) 78%); }
+.shelf-ds__foot { left: 0; top: calc(100% - var(--dt) / 2); width: 100%; height: var(--dt); transform: rotateX(-90deg); background: linear-gradient(180deg, var(--ds-body-hi), var(--ds-body-lo)); }
+/* The game card, inside the bottom half by its back edge: a grey card lying flat
+   with the cover on its label, which pops more than half out while the DS stands
+   up, and goes back in (translate, in the bottom half's own space, so it rides
+   the flip). Real size: 33 x 35 mm. */
+.shelf-ds__card {
+  --cw: calc(var(--dw) * 0.25); --ch: calc(var(--dw) * 0.26);
+  --in: calc(var(--dd) / -2 + var(--ch) / 2 + var(--dt) * 0.3); --out: calc(var(--dd) / -2 - var(--ch) * 0.4);
+  position: absolute; left: calc(38% - var(--cw) / 2); top: calc((var(--dt) - var(--ch)) / 2);
+  width: var(--cw); height: var(--ch); display: block; backface-visibility: hidden;
+  border-radius: 2px 2px 1px 1px; transform: rotateX(90deg);
+  background: linear-gradient(180deg, var(--ds-card-hi), var(--ds-card) 70%, var(--ds-card-lo));
+  translate: 0 0 var(--in);
+  animation: ss-ds-card 12s infinite;
+}
+@keyframes ss-ds-card {
+  0%, 60%, 78%, 100% { translate: 0 0 var(--in); animation-timing-function: ease-out; }
+  63% { translate: 0 0 calc(var(--out) - var(--ch) * 0.06); animation-timing-function: ease-in-out; }
+  65%, 74% { translate: 0 0 var(--out); animation-timing-function: ease-in; }
+}
+.shelf-ds__label { position: absolute; left: 10%; right: 10%; top: 7%; height: 62%; overflow: hidden; background: var(--ds-card-lo); }
+.shelf-pop__icon .shelf-ds__label .ps1-tex { object-fit: cover; }
 .shelf-ds__lside, .shelf-ds__rside { top: 0; width: var(--dt); height: 100%; }
-.shelf-ds__lside { left: calc(var(--dt) / -2); transform: rotateY(-90deg); }
-.shelf-ds__rside { left: calc(100% - var(--dt) / 2); transform: rotateY(90deg); }
+.shelf-ds__lside { left: calc(var(--dt) / -2); transform: rotateY(-90deg); background: linear-gradient(90deg, var(--ds-shell) 0 78%, var(--ds-body) 78%); }
+.shelf-ds__rside { left: calc(100% - var(--dt) / 2); transform: rotateY(90deg); background: linear-gradient(270deg, var(--ds-shell) 0 78%, var(--ds-body) 78%); }
 /* Speaker grilles either side of the top screen */
 .shelf-ds__speaker {
   width: 8%; aspect-ratio: 3 / 4;
@@ -704,7 +772,7 @@
 .shelf-ds__screen {
   position: relative; display: grid; place-items: center; overflow: hidden;
   width: var(--d-screen); aspect-ratio: 4 / 3; background: var(--ds-glass);
-  box-shadow: 0 0 0 2px var(--ds-ink), 0 0 0 3px var(--ds-shell-lo);
+  box-shadow: 0 0 0 2px var(--ds-ink), 0 0 0 3px var(--ds-body-hi);
 }
 .shelf-ds__screen::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -736,13 +804,13 @@
   background:
     linear-gradient(var(--ds-key), var(--ds-key)) 50% 50% / 34% 100% no-repeat,
     linear-gradient(var(--ds-key), var(--ds-key)) 50% 50% / 100% 34% no-repeat;
-  filter: drop-shadow(0 1px 0 var(--ds-shell-lo)) drop-shadow(0 0 1px var(--ds-ink));
+  filter: drop-shadow(0 1px 0 var(--ds-ink)) drop-shadow(0 0 1px var(--ds-ink));
 }
 .shelf-ds__abxy { left: 87%; }
 .shelf-ds__abxy > span {
   position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
-  background: radial-gradient(circle at 40% 35%, var(--ds-shell-hi), var(--ds-key));
-  box-shadow: 0 1px 0 var(--ds-shell-lo), 0 0 0 1px rgb(var(--c-ink-rgb) / 0.3);
+  background: radial-gradient(circle at 40% 35%, var(--ds-key-hi), var(--ds-key));
+  box-shadow: 0 1px 0 var(--ds-ink), 0 0 0 1px rgb(var(--c-ink-rgb) / 0.5);
 }
 .shelf-ds__abxy > span:nth-child(1) { left: 50%; top: 17%; }
 .shelf-ds__abxy > span:nth-child(2) { left: 83%; top: 50%; }
@@ -759,7 +827,7 @@
   background: var(--ds-led); box-shadow: 0 0 4px var(--ds-led);
 }
 @media (prefers-reduced-motion: reduce) {
-  .shelf-ds, .shelf-ds__turn { animation: none; }
+  .shelf-ds, .shelf-ds__turn, .shelf-ds__flip, .shelf-ds__lid, .shelf-ds__card { animation: none; }
   .shelf-ds__turn { transform: rotateY(-18deg); }
 }
 

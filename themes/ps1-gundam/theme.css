@@ -139,11 +139,18 @@
   --ps2-black-lo: #0a0a0e;
   --ps2-led: #4be060;
   --ps2-well: #121218;
-  --ds-shell: #c8202c;            /* the open DS Lite under the DS games: red plastic, light/shade, keys, screens, light */
+  --ds-shell: #c8202c;            /* the open DS Lite under the DS games: red outside, black inside, keys, holes, screens, light */
   --ds-shell-hi: #ec4a52;
   --ds-shell-lo: #6e0e16;
-  --ds-key: #2a2a30;
-  --ds-ink: #1a0a0e;
+  --ds-body: #1d1d23;
+  --ds-body-hi: #34343d;
+  --ds-body-lo: #0d0d11;
+  --ds-key: #2c2c34;
+  --ds-key-hi: #5a5a66;
+  --ds-ink: #050507;
+  --ds-card: #8c8f98;             /* the DS game card that pops out */
+  --ds-card-hi: #b4b7c0;
+  --ds-card-lo: #55585f;
   --ds-glass: #101318;
   --ds-led: #4be060;
   --ds-ui-rgb: 120 200 255;
