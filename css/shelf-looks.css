@@ -24,6 +24,9 @@
   --bh: clamp(72px, 13vw, 150px); --bw: calc(var(--bh) * 0.7); --bd: calc(var(--bh) * 0.15);
   display: block; width: var(--bw); height: var(--bh); transform-style: preserve-3d;
   animation: ps1-jitter 0.45s steps(1) infinite;
+  /* set back a little so its near corner, swung toward the camera, stays clear
+     of a two-line tile title (translate, since the jitter animates transform) */
+  translate: 0 0 calc(var(--bh) * -0.18);
 }
 .shelf-book__turn {
   position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;

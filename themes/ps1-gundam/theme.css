@@ -148,6 +148,15 @@
   --x360-green: #5cff6a;
   --x360-red: #ff2a2a;
   --x360-red-rgb: 255 42 42;
+  --case-wood: #5b3a26;           /* the Manga Shelf's bookcase: wood, light/shade, back panel, spine colours */
+  --case-wood-hi: #84593a;
+  --case-wood-lo: #2c1b11;
+  --case-back: #160e0a;
+  --case-back-hi: #2a1a12;
+  --case-spine-1: #e8e4da;
+  --case-spine-2: #b8322e;
+  --case-spine-3: #2c4c8a;
+  --case-spine-4: #222228;
   --ds-shell: #c8202c;            /* the open DS Lite under the DS games: red outside, black inside, keys, holes, screens, light */
   --ds-shell-hi: #ec4a52;
   --ds-shell-lo: #6e0e16;

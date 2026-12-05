@@ -2,8 +2,8 @@
    Floors stacked in 3D. 1F = categories; choosing one drops the camera down
    a floor (B1) to its entries, or to its sub-categories if it has `children`
    (e.g. Anime Log -> Anime / Manga on B1 -> entries on B2).
-   The tree comes from shelf/model.js, tile markup from shelf/tiles.js and page
-   turns from shelf/conveyor.js; this file owns the state, the floors, the info
+   The tree comes from shelf/model.js, tile markup from shelf/tiles.js, page
+   turns from shelf/conveyor.js and the Manga Shelf's bookcase from shelf/bookcase.js; this file owns the state, the floors, the info
    bar, search/sort/filter and all the input handling. */
 (() => {
   const { $, esc, icon, sfx } = App;
@@ -122,6 +122,7 @@
         ariaLabel: `${c.title}, ${statusOf(c)}. Open`,
       }))
       .join("");
+    App.bookcase.mount(el, node, []);
     centerFloor(el, node.children.length, d);
     if (d > 0) {
       el.dataset.label = node.short || node.title;
@@ -151,6 +152,7 @@
           html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
         }
         el.innerHTML = html.join("");
+        App.bookcase.mount(el, node, entries());
         el.classList.remove("is-centered");
         el.dataset.label = node.short || node.title;
         el.setAttribute("aria-label", `${node.title} entries`);
@@ -166,6 +168,7 @@
   // keeps the same height on every floor
   const fillBlank = (d) => {
     layers[d].innerHTML = Array.from({ length: pageSize() }, (_, i) => emptySlot(i)).join("");
+    App.bookcase.mount(layers[d], null, []);
     layers[d].classList.remove("is-centered");
   };
 
@@ -221,6 +224,7 @@
       if (i !== state.sel[d]) {
         state.sel[d] = i;
         markSelected(el, i, () => popArt(entries()[i], node.look));
+        App.bookcase.pick(el, i);
         const e = entries()[i];
         const filtered = !entries().length && (node.entries || []).length;
         setInfo(

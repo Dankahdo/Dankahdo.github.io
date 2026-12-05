@@ -264,12 +264,22 @@
   // taking turns: the CSS cuts between them with a hologram glitch every 1.5s
   // while the tile is selected. Without a picture: its score, badge or "?" as a
   // solid 3D block.
+  // A 3D picture's static goes on every face of it (.shelf-holo__snow), so the
+  // snow wraps the volume instead of hanging in front of it like a flat sheet
+  const snowy = (html) => {
+    if (!html.includes("__face")) return html;
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    t.content.querySelectorAll('[class*="__face"]').forEach((f) => f.insertAdjacentHTML("beforeend", '<i class="shelf-holo__snow"></i>'));
+    return t.innerHTML;
+  };
+
   const popArt = (item, look) => {
     const { def, mod } = lookOf(look);
     if (def?.pop) return def.pop(item, mod);
     const pic = item.image ? (def ? def.shape(item, mod) : shelfArt(item)) : "";
     return item.image && item.score
-      ? `<span class="shelf-holo"><span class="shelf-holo__a">${pic}</span><span class="shelf-holo__b">${scoreBlock(item)}</span></span>`
+      ? `<span class="shelf-holo"><span class="shelf-holo__a">${snowy(pic)}</span><span class="shelf-holo__b">${scoreBlock(item)}</span></span>`
       : item.image
         ? pic
         : item.score

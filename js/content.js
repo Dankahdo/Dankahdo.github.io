@@ -53,6 +53,8 @@ window.SITE = {
   //            The first word picks the look, a second is a variant of it. A
   //            misspelt look shows the plain picture and warns in the console.
   //            The looks are listed in LOOKS in js/app/shelf/looks.js.
+  //   bookcase: true puts a bookcase at the back of the floor with a spine for
+  //            every entry; a picked entry's book flies out of it to its tile.
   //   entries: the items on that floor. Each entry can have:
   //     { title: "RX-78-2 Gundam (HG)",          // shown on the tile and nameplate
   //       image: "assets/shelf/kits/rx78.png",  // optional PS1 texture
@@ -92,6 +94,7 @@ window.SITE = {
           // pictures and scores come from the Manga list
           source: "mangaShelf",
           look: "book",
+          bookcase: true, // a bookcase at the back that the volumes come out of
         },
       ],
     },

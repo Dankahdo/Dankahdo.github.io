@@ -96,6 +96,7 @@
       hover(t);
       await sleep(20);
       const fig = t.querySelector(".shelf-pop__icon");
+      fig.getAnimations().forEach((a) => a.finish()); // a figure flying in (bookcase) lands first
       const shaped = def ? fig.querySelectorAll(`${def.test[0]} ${def.test[1]}`).length === def.test[2] : !fig.querySelector(roots);
       if (!shaped) wrong++;
       document.head.append(style);
@@ -106,6 +107,15 @@
       style.remove();
     }
     check(def ? `${name}: pictures pop out in the ${look} look` : `${name}: plain pop-outs`, !wrong, `${wrong} of ${withPic.length} wrong`);
+    // A bookcase floor: a spine per entry, and only the picked entry's book is out
+    if (node.bookcase) {
+      const books = [...layer().querySelectorAll(".shelf-case__book")];
+      const want = (node.entries || []).length;
+      check(`${name}: the bookcase has a book per entry`, books.length === want, `${books.length} books for ${want} entries`);
+      const out = books.filter((b) => b.classList.contains("is-out"));
+      const picked = withPic[withPic.length - 1];
+      check(`${name}: only the picked book is out of the bookcase`, out.length === 1 && out[0] === books[+picked?.dataset.i], `${out.length} out`);
+    }
     check(`${name}: pop-outs leave the title and name clear`, worst.share <= COVER_LIMIT,
       `tile ${worst.tile}: the figure covers ${Math.round(worst.share * 100)}% of the ${worst.what}`);
   };
