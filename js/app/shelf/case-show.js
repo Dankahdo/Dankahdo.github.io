@@ -370,10 +370,10 @@
   // turn: the turn of a frame the figure's disc stands in, e.g. the 360's
   // scene). Then the figure's disc takes over: pic is scaled to nothing until
   // it lands (visibility can't hide it: the picture/score swap sets its own,
-  // and a fade would flatten it), and the CSS animations inside loop (pic, or
-  // whatever runs in step with its loop) start over from 0 as it lands.
-  // (around: see arc())
-  const discFlight = (g, { host, pic, target, boxes = [], turn = 0, loop = pic, from, to, around = false }) => {
+  // and a fade would flatten it), and land() runs as it lands (by default the
+  // CSS animations inside loop, pic or whatever runs in step with its loop,
+  // start over from 0). (around: see arc())
+  const discFlight = (g, { host, pic, target, boxes = [], turn = 0, loop = pic, land, from, to, around = false }) => {
     const { f, local, disc, sF, C, T } = g;
     // Where the figure's disc hovers at the start of its loop, in the host's
     // frame, and its size
@@ -401,7 +401,8 @@
     ], { duration: T.total, fill: "forwards" }));
     g.steps.push([to, () => {
       pic.style.removeProperty("scale");
-      cssLoops(loop).forEach((a) => { a.currentTime = 0; });
+      if (land) land();
+      else cssLoops(loop).forEach((a) => { a.currentTime = 0; });
     }]);
   };
 
@@ -520,7 +521,10 @@
   // must keep clear of), part(host) (another part of the figure in the way, a
   // box: the disc goes round its front), turn (deg: the frame the figure's
   // disc stands in) and loop (a selector, in the host: what runs in step with
-  // the disc's loop).
+  // the disc's loop). That loop is held at its start while the figure waits:
+  // the disc shows again on the animations' clock, but the hand-over step runs
+  // on a timer, and a loop left running showed the disc for a frame wherever
+  // it had got to (mid-spin, on the score) before it was restarted.
   const DISC_T = {
     total: 1400,
     out: 300, front: 600, // the case: out, then in front of the furniture
@@ -536,14 +540,15 @@
     // keep clear of it)
     let part;
     const other = () => (part === undefined ? (part = k.part?.(host) || null) : part);
+    const loops = holdLoops((k.loop && host.querySelector(k.loop)) || pic);
     return show(ctx, {
       host,
       html: caseHTML(entryOf(item, pic), k.mod, k.spine ? item.innerHTML : ""),
       T: DISC_T,
       stored: k.stored,
       ahead: k.ahead,
-      empty: () => { pic.style.scale = "0"; k.empty?.(); },
-      full: () => { pic.style.removeProperty("scale"); k.full?.(); },
+      empty: () => { pic.style.scale = "0"; loops.hold(); k.empty?.(); },
+      full: () => { pic.style.removeProperty("scale"); loops.wake(); k.full?.(); },
       clear: (C, half) => aside(C, half, figureBox(host, other())),
       play: (g) => {
         const boxes = k.play?.(g) || [];
@@ -551,7 +556,7 @@
         discFlight(g, {
           host, pic, target, turn: k.turn || 0,
           boxes: p ? [...boxes, p] : boxes, around: !!p,
-          loop: (k.loop && host.querySelector(k.loop)) || pic,
+          land: loops.wake,
           from: DISC_T.disc[0], to: DISC_T.disc[1],
         });
       },
