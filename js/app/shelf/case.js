@@ -162,13 +162,17 @@
       shown = list.slice(start, start + span);
     }
     const rows = Math.max(px(el, "--case-min-rows") || 1, Math.ceil(shown.length / (perRow || 12)));
-    const per = Math.max(1, Math.ceil(shown.length / rows));
+    // (an empty list, e.g. a console with no games in yet: the full width,
+    // shelves waiting to be filled, rather than a sliver one item wide)
+    const per = shown.length ? Math.ceil(shown.length / rows) : perRow || 12;
     const item = itemHTML(kind, stow, start);
     const long = shown !== list;
-    const glimpse = (from, side) => `<span class="shelf-case__row shelf-case__row--peek shelf-case__row--${side}">${
+    // (each row knows its place from the top, --r, for styles whose shelves
+    // differ by height, e.g. the stepped "stand"; the glimpse above is -1)
+    const glimpse = (from, side) => `<span class="shelf-case__row shelf-case__row--peek shelf-case__row--${side}" style="--r:-1">${
       list.slice(Math.max(0, from), Math.max(0, from + per)).map(itemHTML(kind, stow, 0, true)).join("")}</span>`;
     let html = long ? glimpse(start - per, "prev") : "";
-    for (let r = 0; r < rows; r++) html += `<span class="shelf-case__row">${shown.slice(r * per, (r + 1) * per).map((e, k) => item(e, r * per + k)).join("")}</span>`;
+    for (let r = 0; r < rows; r++) html += `<span class="shelf-case__row" style="--r:${r}">${shown.slice(r * per, (r + 1) * per).map((e, k) => item(e, r * per + k)).join("")}</span>`;
     el.classList.toggle("is-long", long);
     // (the first stretch is the furniture's real top: nothing above it)
     el.classList.toggle("is-first", long && start === 0);
@@ -288,7 +292,7 @@
     const key = `${node.case}|${node.look}|${list.map((e) => e.title).join("\n")}`;
     let c = cases.get(floor);
     const first = view ? view.page * view.size : 0;
-    if (!c || c.key !== key || !itemAt(c, Math.min(first, list.length - 1))) {
+    if (!c || c.key !== key || (list.length && !itemAt(c, Math.min(first, list.length - 1)))) {
       const old = c;
       if (old) { ground(old); old.reveal?.end(); }
       c = { ...build(floor, node, list, view), key, flights: new Map(), loads: new Map() };
@@ -327,9 +331,13 @@
     // front, z up). The furniture stands up from its bottom edge, so its local y
     // (down) becomes height and its local z (out) becomes y.
     const b = offsetIn(item, cs);
+    // (a shelf may stand back from the front, as the stand's upper tiers do:
+    // its translateZ)
+    const rt = getComputedStyle(item.parentElement).transform;
+    const back = rt && rt !== "none" ? new DOMMatrix(rt).m43 : 0;
     const slot = {
       x: cs.offsetLeft - cs.offsetWidth / 2 + b.x + item.offsetWidth / 2,
-      y: cs.offsetTop + cs.offsetHeight - px(cs, "--case-in"),
+      y: cs.offsetTop + cs.offsetHeight - px(cs, "--case-in") + back,
       z: cs.offsetHeight - (b.y + item.offsetHeight / 2),
     };
     // The figure at rest: standing on the middle of the raised tile

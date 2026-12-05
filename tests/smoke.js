@@ -114,7 +114,11 @@
     check(def ? `${name}: pictures pop out in the ${look} look` : `${name}: plain pop-outs`, !wrong, `${wrong} of ${withPic.length} wrong`);
     // A floor with display furniture: an item per entry (or, for a long list, a
     // run of them taking in every tile on the page), and only the picked one is out
-    if (node.case) {
+    // (a list with nothing in it yet, e.g. a console with no games: the
+    // furniture stands there empty)
+    if (node.case && !(node.entries || []).length) {
+      check(`${name}: the case stands empty`, !!layer().querySelector(".shelf-case") && !layer().querySelector(".shelf-case__item"));
+    } else if (node.case) {
       // (not the glimpses of the shelves before and after a long list's stretch)
       const items = [...layer().querySelectorAll(".shelf-case__row:not(.shelf-case__row--peek) > .shelf-case__item")];
       const at = items.map((b) => +b.dataset.i);

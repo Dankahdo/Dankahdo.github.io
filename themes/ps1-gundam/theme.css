@@ -134,6 +134,17 @@
   --ps-logo-yellow: #f5c400;
   --ps-logo-blue: #2a6fd6;
   --ps-logo-green: #1fa35c;
+  --x360-case: #2c8a35;           /* Xbox 360 cases (shelf-case.css): green plastic, its sheen; the spine's top band and its print */
+  --x360-case-hi: #57b65f;
+  --x360-band: #4cb848;
+  --x360-band-ink: #f4f6f4;
+  --ps3-case: #16181e;            /* PS3 cases: the dark tray under the clear plastic, its sheen; the spine's black top band and its print */
+  --ps3-case-hi: #3a3e4a;
+  --ps3-band: #08080a;
+  --ps3-band-ink: #e8e8ec;
+  --stand: #17171c;               /* the SNES floor's stepped cartridge stand (case: "stand"): black plastic, light/shade */
+  --stand-hi: #34343d;
+  --stand-lo: #08080b;
   --rack: #1c1c23;                /* the PS1 floor's CD rack (case: "rack") */
   --rack-hi: #383843;
   --rack-lo: #0b0b0f;
@@ -189,6 +200,14 @@
   --ds-card-hi: #b4b7c0;
   --ds-card-lo: #55585f;
   --ds-glass: #101318;
+  --ds-case: #a9adb7;             /* DS cases (shelf-case.css): clear grey plastic, the white spine, its ink */
+  --ds-case-hi: #d9dce3;
+  --ds-case-lo: #7d818b;
+  --ds-clear-rgb: 225 230 240;
+  --ds-spine: #ececef;
+  --ds-spine-hi: #ffffff;
+  --ds-spine-lo: #c4c5cb;
+  --ds-spine-ink: #16161b;
   --ds-led: #4be060;
   --ds-ui-rgb: 120 200 255;
   --snes-purple: #6b55b8;         /* the SNES console's switches and eject button */

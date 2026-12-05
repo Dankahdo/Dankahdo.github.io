@@ -1,7 +1,9 @@
 /* shelf/case-show.js: the shared part of a furniture item's own show (a STOW
    entry with load(), see prop() in case.js), for kinds whose figure stays on
    its tile while a case comes out for it: a DVD case (case-dvd.js), a PS1
-   jewel case (case-ps1.js).
+   jewel case or PS2 case (case-ps1.js), an Xbox 360 or PS3 case
+   (case-disc.js). discFlight() is the disc's part for the figures that float
+   a disc (all but the TV).
    The case comes out of its place in the furniture (in the pose it's stored
    in), stops just in front of the furniture turned to you at the furniture's
    scale, and opens (the lid swings out on the spine to lie flat); the kind
@@ -33,7 +35,7 @@
              returns hooks { idle(), leave(), reset() }. g also has C, sF (the
              case's scale there), local(w) (a point in the host's frame as the
              disc's own translate in the case), inHost, f(ms), css, s, box, lid,
-             disc, p.
+             disc, p, T.
    The tile springing up or down under it (picked, locked) would carry the case
    along: the CSS takes the tile's rise off it again (--lift-at). */
 (() => {
@@ -109,19 +111,115 @@
   // host's frame; until: a part that's only in the way while t is below it,
   // e.g. a lid still opening), and the lowest arc that clears is used. Returns
   // the point at t.
-  const arc = (a, b, half, boxes, unit) => {
+  // around: also try going round the front of the boxes rather than over them
+  // (for a tall part between the case and the disc's place, like the 360
+  // standing on end: over it, the arc went up under the toolbar); at each step
+  // the arc that's pushed toward you is tried after the raised one.
+  const arc = (a, b, half, boxes, unit, around = false) => {
     const at = (p, t) => a.map((n, k) => (1 - t) ** 2 * n + 2 * t * (1 - t) * p[k] + t * t * b[k]);
     const hits = (q, [hx, hy, hz], t) => boxes.some((x) => t < (x.until ?? 2) && q[0] + hx > x.l && q[0] - hx < x.r
       && q[1] + hy > x.t && q[1] - hy < x.b && q[2] + hz > x.z0 && q[2] - hz < x.z1);
-    let p = null;
+    // (not the very end: that's its place, which is clear by design)
+    const clears = (p) => {
+      for (let k = 1; k < 40; k++) if (hits(at(p, k / 40), half(k / 40), k / 40)) return false;
+      return true;
+    };
+    const mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]), Math.max(a[2], b[2]) + unit * 0.35];
+    let p = mid;
     for (let h = 0; h <= unit * 3; h += unit * 0.1) {
-      p = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - h, Math.max(a[2], b[2]) + unit * 0.35];
-      let clear = true;
-      // (not the very end: that's its place, which is clear by design)
-      for (let k = 1; k < 40 && clear; k++) clear = !hits(at(p, k / 40), half(k / 40), k / 40);
-      if (clear) break;
+      p = [mid[0], mid[1] - h, mid[2]];
+      if (clears(p)) break;
+      if (!around) continue;
+      p = [mid[0], mid[1] - h * 0.2, mid[2] + h * 1.5];
+      if (clears(p)) break;
     }
     return (t) => at(p, t);
+  };
+
+  // A keep case's pose standing in the furniture, spine out (the spine's on its
+  // left: a quarter turn right, less the figure's turn to the camera), as tall
+  // and as thick as its spine there; in front of the furniture no bigger than
+  // 3/4 of the figure's, or it would hide it. (stored() for the PS2, Xbox 360
+  // and PS3 cases.)
+  const standing = ({ kh, kd, iw, ih }, p) => {
+    const sy = Math.min(1, ih / kh);
+    return { rotate: `y ${(90 - p.tz).toFixed(1)}deg`, scale: `${sy.toFixed(3)} ${sy.toFixed(3)} ${(iw / kd).toFixed(3)}`, front: Math.min(sy, 0.75) };
+  };
+
+  // A case's pose lying flat in a stack, spine out (in a rack: the PS1's jewel
+  // cases, the DS cases): stood spine out first (as standing()) and laid on its
+  // back (rotateX, applied first, in its own frame). The scale acts between the
+  // two, on the laid-down case: its height (kh, the spine's length) runs across
+  // the stack, its thickness (kd) up, its width (kw) into the rack. It's the
+  // size of its spine there, and in front of the rack no bigger than 3/4 of the
+  // figure's, or it would hide it.
+  const lying = ({ kh, kd, iw, ih }, p) => {
+    const across = iw / kh;
+    const thick = ih / kd;
+    return {
+      rotate: `y ${(90 - p.tz).toFixed(1)}deg`, transform: "rotateX(90deg)",
+      scale: `${across.toFixed(3)} ${thick.toFixed(3)} ${across.toFixed(3)}`, front: Math.min(across, 0.75),
+    };
+  };
+
+  // Where an element's CSS sway starts (deg, its first rotateY keyframe), so a
+  // disc flown in lands turned the way the figure's own disc sets off
+  const swayStart = (el) => {
+    const a = el?.getAnimations().find((x) => x instanceof CSSAnimation);
+    const m = /rotateY\((-?[\d.]+)deg\)/.exec(a?.effect.getKeyframes()[0]?.transform || "");
+    return m ? +m[1] : 0;
+  };
+
+  // For figures that float a disc (the PlayStations, the Xbox 360, the PS3):
+  // the disc's flight out of the open case to the figure's own disc (target, a
+  // .shelf-disc inside pic, both inside the host), from ms `from` to `to` of
+  // the show. One arc (arc() above), just high enough to keep clear of boxes
+  // (the figure's parts, in the host's frame), growing from its size in the
+  // case to the figure's and turning to where the figure's sway starts (plus
+  // turn: the turn of a frame the figure's disc stands in, e.g. the 360's
+  // scene). Then the figure's disc takes over: pic is scaled to nothing until
+  // it lands (visibility can't hide it: the picture/score swap sets its own,
+  // and a fade would flatten it), and the CSS animations inside loop (pic, or
+  // whatever runs in step with its loop) start over from 0 as it lands.
+  // (around: see arc())
+  const discFlight = (g, { host, pic, target, boxes = [], turn = 0, loop = pic, from, to, around = false }) => {
+    const { f, local, disc, sF, C, T } = g;
+    // Where the figure's disc hovers at the start of its loop, in the host's
+    // frame, and its size
+    const o = offsetIn(target, host);
+    const dd = target.offsetWidth;
+    const at = [o.x + dd / 2, o.y + target.offsetHeight / 2, 0];
+    const fd = disc.offsetWidth || dd;
+    const big = dd / fd / sF; // its scale in the case once it's full size
+    // (its radius grows with it, from its size in the case at the furniture's
+    // scale; a circle facing you: no depth)
+    const r0 = (fd * sF) / 2;
+    const way = arc(C, at, (t) => { const r = r0 * (1 + (big - 1) * t); return [r, r, 0]; }, boxes, dd, around);
+    const sway = swayStart(target.querySelector(".shelf-disc__spin")) + turn;
+    // One smooth flight along it: keyframes along the arc, eased as a whole
+    // (smoothstep), the size and turn going with it
+    const N = 10;
+    const keys = [{ offset: 0, translate: "0 0 0", rotate: "y 0deg", scale: "1", visibility: "visible" }];
+    for (let k = 0; k <= N; k++) {
+      const u = k / N;
+      const t = u * u * (3 - 2 * u);
+      keys.push({ offset: f(from + (to - from) * u), translate: local(way(t)), rotate: `y ${(sway * t).toFixed(1)}deg`, scale: s(1 + (big - 1) * t), visibility: "visible" });
+    }
+    const end = keys[keys.length - 1];
+    keys.push({ ...end, offset: f(to) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
+    g.anims.push(disc.animate(keys, { duration: T.total, fill: "forwards" }));
+    g.anims.push(pic.animate([
+      { offset: 0, scale: "0" },
+      { offset: f(to), scale: "0" },
+      { offset: f(to) + 0.001, scale: "1" },
+      { offset: 1, scale: "1" },
+    ], { duration: T.total, fill: "forwards" }));
+    g.steps.push([to, () => {
+      pic.style.removeProperty("scale");
+      loop.getAnimations({ subtree: true }).forEach((a) => {
+        if (a instanceof CSSAnimation) a.currentTime = 0;
+      });
+    }]);
   };
 
   const show = (ctx, spec) => {
@@ -236,7 +334,7 @@
       ], { duration: T.total, fill: "forwards" }));
 
       Object.assign(g, {
-        C, sF, inHost, f, css, s, box, lid, disc, p,
+        C, sF, inHost, f, css, s, box, lid, disc, p, T,
         // (the disc's place in the case is its middle; the case is at C, at sF)
         local: (w) => css(w.map((n, k) => (n - C[k]) / sF)),
       });
@@ -296,5 +394,5 @@
     };
   };
 
-  Object.assign(App.cases, { show, aside, arc, caseHTML, entryOf });
+  Object.assign(App.cases, { show, aside, arc, caseHTML, entryOf, standing, lying, discFlight });
 })();

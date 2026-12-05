@@ -45,7 +45,7 @@ window.SITE = {
   //            instead of a flat picture, e.g. for manga. "disc" makes it a game
   //            disc with the cover on its label; "disc black" / "disc blue" colour
   //            the data side like PS1 / PS2 discs; "ps1" is that black disc floating
-  //            over an original PlayStation, "ps2" the blue one over a PS2 slim, "x360" a silver one beside a standing Xbox 360. "cart" makes it an SNES cartridge,
+  //            over an original PlayStation, "ps2" the blue one over a PS2 slim, "x360" a silver one beside a standing Xbox 360, "ps3" a silver one on its own. "cart" makes it an SNES cartridge,
   //            "snes" that cartridge in an SNES console. "tv" plays it on a CRT,
   //            with the score swapping in on the screen. "projector" keeps the
   //            picture as is and adds a film projector shining onto it. "ds"
@@ -54,9 +54,10 @@ window.SITE = {
   //            misspelt look shows the plain picture and warns in the console.
   //            The looks are listed in LOOKS in js/app/shelf/looks.js.
   //   case: "wood" puts display furniture at the back of the floor ("wood": a
-  //            bookcase) holding every entry; a picked entry flies out of it to
+  //            bookcase; "rack": a CD tower; "stand": a stepped cartridge stand) holding every entry; a picked entry flies out of it to
   //            its tile. What stands in it follows the floor's look (book:
-  //            spines); the kinds are in STOW in js/app/shelf/case.js, the
+  //            spines; tv, ps2, x360, ps3: cases, whose disc comes out; snes: carts, which go into the console); the
+  //            kinds are in STOW in js/app/shelf/case.js (and case-*.js), the
   //            furniture styles in css/shelf-case.css.
   //   entries: the items on that floor. Each entry can have:
   //     { title: "RX-78-2 Gundam (HG)",          // shown on the tile and nameplate
@@ -131,11 +132,11 @@ window.SITE = {
       children: [
         { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1", look: "ps1", case: "rack" },
         { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2", look: "ps2", case: "wood" },
-        { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3", look: "disc" },
-        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "x360" },
-        { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES", look: "snes" },
+        { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3", look: "ps3", case: "wood" },
+        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "x360", case: "wood" },
+        { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES", look: "snes", case: "stand" },
         { title: "Game Boy", short: "Game Boy", badge: "GB", image: "assets/shelf/gameboy.png", description: "Games on the Game Boy.", source: "gamesGB" },
-        { title: "Nintendo DS", short: "DS", badge: "DS", image: "assets/shelf/ds.png", description: "Games on the Nintendo DS.", source: "gamesDS", look: "ds" },
+        { title: "Nintendo DS", short: "DS", badge: "DS", image: "assets/shelf/ds.png", description: "Games on the Nintendo DS.", source: "gamesDS", look: "ds", case: "rack" },
         { title: "Steam", short: "Steam", badge: "PC", image: "assets/shelf/steam.png", description: "Games in my Steam library.", source: "gamesSteam" },
       ],
     },

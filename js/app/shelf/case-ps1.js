@@ -28,7 +28,7 @@
    css/shelf-case.css (.shelf-dvdcase--jewel, --ps2, the rack). */
 (() => {
   const { esc } = App;
-  const { STOW, show, aside, arc, caseHTML, entryOf, offsetIn } = App.cases;
+  const { STOW, show, aside, caseHTML, entryOf, offsetIn, standing, lying, discFlight } = App.cases;
 
   // The show's timeline, in ms
   const T = {
@@ -71,15 +71,8 @@
         aside(C, half, { l: -gap, r: w + gap, t: -gap, b: host.offsetHeight, z: w * 0.4 + gap });
       },
       play: (g) => {
-        const { f, C, local, s, disc, css } = g;
-        // Where the figure's disc hovers at the start of its loop (its sway at
-        // its start, nothing else moved yet), in the host's frame, and its size
-        const o = offsetIn(target, host);
-        const dd = target.offsetWidth;
-        const at = [o.x + dd / 2, o.y + target.offsetHeight / 2, 0];
-        const fd = disc.offsetWidth || dd;
-        const big = dd / fd / g.sF; // its scale in the case once it's full size
-        // What it must not touch: the console's body, and its lid standing open
+        const { f } = g;
+        // What the disc (case-show.js discFlight()) must not touch: the console's body, and its lid standing open
         // (hinged at its back edge, leaning back past upright: 100deg), each a
         // little bigger all round for the console's turn on the tile. The lid's
         // place is read off it, as the PS1's (the drive's size, in the middle)
@@ -117,39 +110,8 @@
           { l: cp.x - pad, r: cp.x + xw + pad, t: cp.y, b: cp.y + con.offsetHeight, z0: cz - xd / 2 - pad, z1: cz + xd / 2 + pad },
           { l: ll - pad, r: lr + pad, t: cp.y - lh, b: cp.y, z0: hz - lean - pad, z1: hz + pad },
         ];
-        // (its radius grows with it, from its size in the case at the rack's scale)
-        const r0 = (fd * g.sF) / 2;
-        // (a circle facing you: no depth)
-        const way = arc(C, at, (t) => { const r = r0 * (1 + (big - 1) * t); return [r, r, 0]; }, boxes, dd);
-        const sway = getComputedStyle(target.querySelector(".shelf-disc__spin") || target).animationName === "none" ? 0 : -24;
-        // One smooth flight along it: keyframes along the arc, eased as a whole
-        // (smoothstep), the size and turn going with it
-        const N = 10;
-        const keys = [{ offset: 0, translate: "0 0 0", rotate: "y 0deg", scale: "1", visibility: "visible" }];
-        for (let k = 0; k <= N; k++) {
-          const u = k / N;
-          const t = u * u * (3 - 2 * u);
-          keys.push({ offset: f(D0 + (LAND - D0) * u), translate: local(way(t)), rotate: `y ${(sway * t).toFixed(1)}deg`, scale: s(1 + (big - 1) * t), visibility: "visible" });
-        }
-        const end = keys[keys.length - 1];
-        keys.push({ ...end, offset: f(LAND) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
-        g.anims.push(disc.animate(keys, { duration: T.total, fill: "forwards" }));
-        // The figure's disc (and its score swap) is gone until it lands: scaled
-        // to nothing, as visibility can't hide it (the swap's own flicker sets it)
-        // and a fade would flatten it
-        g.anims.push(pic.animate([
-          { offset: 0, scale: "0" },
-          { offset: f(LAND), scale: "0" },
-          { offset: f(LAND) + 0.001, scale: "1" },
-          { offset: 1, scale: "1" },
-        ], { duration: T.total, fill: "forwards" }));
-        // ...and its loop starts over as it lands, from the pose it landed in
-        g.steps.push([LAND, () => {
-          pic.style.removeProperty("scale");
-          pic.getAnimations({ subtree: true }).forEach((a) => {
-            if (a instanceof CSSAnimation) a.currentTime = 0;
-          });
-        }]);
+        // (the figure's disc is gone until it lands, and its loop starts over then)
+        discFlight(g, { host, pic, target, boxes, from: D0, to: LAND });
         return {};
       },
     });
@@ -161,21 +123,8 @@
     item: (e) => `<span class="shelf-case__logo"></span><span class="shelf-case__title">${esc(e.title || "?")}</span>`,
     load: playstation({
       mod: "jewel",
-      // Lying flat in the stack, spine out: stood spine out first (the spine's
-      // on its left: a quarter turn right, less the figure's turn to the camera)
-      // and laid on its back (rotateX, applied first, in its own frame). The
-      // scale acts between the two, on the laid-down case: its height (kh, the
-      // spine's length) runs across the stack, its thickness (kd) up, its
-      // width (kw) into the rack. It's the size of its spine there, and in
-      // front of the rack no bigger than 3/4 of the figure's, or it would hide it.
-      stored: ({ kh, kd, iw, ih }, p) => {
-        const across = iw / kh;
-        const thick = ih / kd;
-        return {
-          rotate: `y ${(90 - p.tz).toFixed(1)}deg`, transform: "rotateX(90deg)",
-          scale: `${across.toFixed(3)} ${thick.toFixed(3)} ${across.toFixed(3)}`, front: Math.min(across, 0.75),
-        };
-      },
+      // Lying flat in the stack, spine out (case-show.js)
+      stored: lying,
       // (the rack is as deep as a jewel case: just clear of it)
       ahead: 0.15,
     }),
@@ -192,13 +141,8 @@
     load: playstation({
       mod: "ps2",
       spine: true,
-      // Stood spine out, like the anime floor's DVDs (case-dvd.js): as tall and
-      // as thick as its spine there; in front of the shelf no bigger than 3/4
-      // of the figure's
-      stored: ({ kh, kd, iw, ih }, p) => {
-        const sy = Math.min(1, ih / kh);
-        return { rotate: `y ${(90 - p.tz).toFixed(1)}deg`, scale: `${sy.toFixed(3)} ${sy.toFixed(3)} ${(iw / kd).toFixed(3)}`, front: Math.min(sy, 0.75) };
-      },
+      // Stood spine out, like the anime floor's DVDs (case-dvd.js)
+      stored: standing,
     }),
   };
 })();

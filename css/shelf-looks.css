@@ -236,12 +236,25 @@
   --sh: calc(var(--sw) * 0.36); --sd: calc(var(--sw) * 1.21);
   --scw: calc(var(--sw) * 0.75); --sch: calc(var(--scw) * 0.8); --scd: calc(var(--scw) * 0.15);
   --ins: calc(var(--sch) * 0.4); --pull: calc(var(--sch) * 0.55); --slot-z: calc(var(--sw) * -0.08);
-  display: block; width: var(--sw); height: calc(var(--sh) + var(--sch) - var(--ins) + var(--pull));
+  /* (positioned: the SNES floor's flying cart moves in its frame, case-snes.js) */
+  position: relative; display: block; width: var(--sw); height: calc(var(--sh) + var(--sch) - var(--ins) + var(--pull));
   transform-style: preserve-3d; animation: ps1-jitter 0.45s steps(1) infinite;
   /* set back on the tile, so its front stops short of the title at the tile's foot
      (translate, since the jitter animates transform) */
   translate: 0 0 calc(var(--sd) * -0.32);
 }
+/* The cart flying between the SNES floor's stand and the slot (case-snes.js):
+   a cart at the console's scale, centred on the console's top-left corner and
+   moved with translate/rotate/scale in its (unturned) frame. Less the tile's
+   rise since its way was worked out (--lift-at), like the cases on the other
+   floors. Visible of its own accord: the figure's picture/score swap flickers
+   the console, and the console is hidden while the cart goes home. */
+.shelf-snes__fly {
+  position: absolute; left: calc(var(--scw) / -2); top: calc(var(--sch) / -2 + var(--lift) - var(--lift-at, var(--lift)));
+  width: var(--scw); height: var(--sch); display: block; transform-style: preserve-3d;
+  pointer-events: none; visibility: visible;
+}
+.shelf-snes__fly .shelf-cart__turn { animation: none; transform: none; }
 .shelf-snes__turn {
   position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d;
   animation: ss-cart-sway 3.2s ease-in-out infinite alternate;
@@ -535,22 +548,29 @@
 .shelf-ps1--slim .shelf-ps1__led { left: auto; right: 4.5%; top: 25%; width: 2.5%; translate: 0 -50%; }
 /* A game disc beside a black Xbox 360 standing on end (look: "x360"). The disc
    keeps its usual size (--vd, the same as .shelf-disc's --dd) and its usual
-   place; the console stands on the tile behind it, to the left (--v-x across,
-   --v-z back), so it fits the tile, its narrow front turned a little (--v-turn), drawn about as tall as the disc rather than to
+   place; the console stands on the tile behind it, to the right, toward the
+   tile's back-right corner but not in it (--v-x across, --v-z back), its narrow
+   front turned a little (--v-turn) toward the disc, drawn about as tall as the disc rather than to
    scale (the real one is 2.6 discs tall). Its front, top to bottom: the ring of
    light round the power button, the eject button, the tray's slot, the USB flap.
    Sized from --vd by:
-     --v-tall    the console's height        --v-thin, --v-deep  its width and depth (real ratios)
+     --v-tall    the console's height        --v-thin, --v-deep  its width and depth
      --v-slot    the slot's length           --v-sy              the slot's centre (share of the height)
-     --v-fit     the disc's scale when it goes in: just under the slot (derived) */
+     --v-fit     the disc's scale when it goes in: just under the slot (derived)
+   The width is the real ratio; the depth is about half of it (real: 0.835),
+   so that on a back-row tile the console stays well clear of the bookcase
+   behind the row (shelf-case.css, --case-setback on [data-look="x360"]), with
+   room for a case to be pulled out past it. (On the right, the scene's turn
+   brings its back forward; on the left it swung it back, through the
+   bookcase.) */
 .shelf-x360 {
   --vd: clamp(84px, 13vw, 150px);
-  --v-tall: 1.15; --v-thin: 0.27; --v-deep: 0.835; --v-slot: 0.5; --v-sy: 0.56; --v-turn: -20deg;
-  /* the console's right edge stops just past the disc's left edge, so of the
-     swaying disc only the part within ~20deg of face-on is ever over it, and that
-     swings back at most sin(20deg) x the radius = 0.17 --vd: its front stands
-     further back than that, so the sway never cuts into it */
-  --v-x: calc(var(--vd) * -0.28); --v-z: calc(var(--vd) * 0.2);
+  --v-tall: 1.15; --v-thin: 0.27; --v-deep: 0.45; --v-slot: 0.5; --v-sy: 0.56; --v-turn: -20deg;
+  /* the console's left edge is 0.3 --vd right of the disc's middle, so of the
+     swaying disc (up to 28deg) only the part from there out is ever over it,
+     and that swings back at most sin(28deg) x the radius = 0.235 --vd: its
+     front stands further back than that, so the sway never cuts into it */
+  --v-x: calc(var(--vd) * 0.8); --v-z: calc(var(--vd) * 0.26);
   --vh: calc(var(--vd) * var(--v-tall)); --vw: calc(var(--vh) * var(--v-thin)); --vdp: calc(var(--vh) * var(--v-deep));
   --v-fit: calc(var(--v-tall) * var(--v-slot) * 0.92);
   position: relative; display: block; transform-style: preserve-3d;
@@ -684,6 +704,15 @@
 @media (prefers-reduced-motion: reduce) {
   .shelf-x360 .shelf-disc, .shelf-x360 .shelf-disc__spin, .shelf-x360__ring--red, .shelf-x360__glow { animation: none; }
 }
+/* The PS3's disc (look: "ps3"): the plain floating disc, in a positioned box
+   the PS3 case is built into when it comes out of the bookcase (case-disc.js,
+   .shelf-dvdcase--ps3 in shelf-case.css). --pw is the disc's size. */
+.shelf-ps3 {
+  --pw: clamp(84px, 13vw, 150px);
+  position: relative; display: grid; place-items: center; transform-style: preserve-3d;
+}
+.shelf-ps3__pic { position: relative; display: grid; place-items: center; transform-style: preserve-3d; }
+.shelf-ps3 .shelf-disc { --dd: var(--pw); }
 /* A 90s CRT (look: "tv"): the cabinet box, the tube's narrower box behind it,
    rabbit ears on top. Every face is placed by the same rule: centred in the
    --tw x --th frame at size --fw x --fh, then turned and pushed out by its

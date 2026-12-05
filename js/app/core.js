@@ -17,7 +17,10 @@
               bookcase, App.cases), case-show (a case coming out for a figure,
               App.cases.show), case-dvd (the anime floor's DVD cases,
               App.cases.STOW.tv), case-ps1 (the PS1/PS2 floors' cases,
-              App.cases.STOW.ps1/ps2), screen (the select screen itself, App.shelf)
+              App.cases.STOW.ps1/ps2), case-disc (the Xbox 360/PS3 floors' cases,
+              App.cases.STOW.x360/ps3), case-snes (the SNES floor's cartridge stand,
+              App.cases.STOW.snes), case-ds (the DS floor's cases, App.cases.STOW.ds),
+              screen (the select screen itself, App.shelf)
      router   switches screens; the last file, it starts everything
 
    Content lives in js/content.js (window.SITE) and the generated lists in

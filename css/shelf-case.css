@@ -43,8 +43,9 @@
   --case-slot: calc(var(--cw) * 0.062);
   position: absolute; left: 50%; pointer-events: none;
   width: calc(var(--frame) * 2 + var(--cw) * 0.024 + var(--per, 14) * var(--case-slot));
-  /* its foot just behind the floor plate's back edge */
-  bottom: calc(100% + var(--gap) + 34px);
+  /* its foot just behind the floor plate's back edge, or further back by
+     --case-setback for a figure that reaches far back off its tile (the 360) */
+  bottom: calc(100% + var(--gap) + 34px + var(--case-setback, 0px));
   height: calc(var(--rows) * var(--row-h) + var(--frame) * 2);
   transform-style: preserve-3d; transform-origin: 50% 100%;
   transform: translateX(-50%) rotateX(-90deg);
@@ -259,11 +260,11 @@
 }
 /* Picked away from (case-show.js): the figure goes with its tile while its case
    goes home. A figure whose parts set their own visibility (a picture/score
-   swap) needs more: the PS1's floating disc is scaled to nothing. */
+   swap) needs more: the floating discs are scaled to nothing. */
 .shelf-pop .is-away { visibility: hidden; }
-.shelf-pop .is-away .shelf-dvdcase { visibility: visible; }
+.shelf-pop .is-away :is(.shelf-dvdcase, .shelf-snes__fly) { visibility: visible; }
 .shelf-pop:has(.is-away) :is(.shelf-pop__tag, .shelf-pop__name) { visibility: hidden; }
-.shelf-ps1.is-away .shelf-ps1__pic { scale: 0; }
+.shelf-ps1.is-away .shelf-ps1__pic, .shelf-x360.is-away .shelf-x360__pic, .shelf-ps3.is-away .shelf-ps3__pic { scale: 0; }
 /* A PS1 jewel case (case-ps1.js), built into the PS1 figure: square-ish
    (142 x 125 mm, 10 thick), a black tray with the hub, the clear lid over the
    insert, the black disc */
@@ -286,15 +287,15 @@
 /* its disc (and the PS2 case's) drawn like the one floating over the console
    (.shelf-disc__front in shelf-looks.css), which takes over from it: the print
    almost to the edge inside a thin silver rim, and the clear hub */
-:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvdcase__disc {
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2, .shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__disc {
   left: calc(var(--kw) * 0.075); top: calc((var(--kh) - var(--kw) * 0.85) / 2); width: calc(var(--kw) * 0.85);
   background: radial-gradient(circle, transparent 0 7%, var(--disc-silver) 7.6%);
 }
-:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvd__label {
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2, .shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvd__label {
   inset: 3%; width: 94%; height: 94%;
   mask: radial-gradient(circle, transparent 0 7.4%, var(--c-ink) 8%);
 }
-:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvdcase__disc::after {
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2, .shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__disc::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
   background: radial-gradient(circle,
     transparent 0 7%, rgb(var(--disc-hub-rgb) / 0.9) 7.5% 9%, rgb(var(--disc-hub-rgb) / 0.35) 9.5% 17%,
@@ -334,6 +335,60 @@
   overflow: hidden; white-space: nowrap;
   font-family: var(--font-ui); font-size: calc(var(--cw) * 0.024); line-height: 1;
   letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+}
+
+/* look "ds": DS cases lying in the same rack, spines out (137 mm across,
+   125 deep, 14 thick): a white strip with the DS logo block at its left end
+   and the title along it in black. The figure doesn't fly: a case does, and
+   its card goes into the DS (case-ds.js, .shelf-dvdcase--ds below). */
+.shelf-case[data-look="ds"] {
+  --case-deep: 0.46; --case-row: 0.054; --case-sit: 0.02;
+  --case-slot: calc(var(--cw) * 0.5);
+}
+.shelf-case__item--ds {
+  width: 100%; height: 100%; border-radius: 1px;
+  background: linear-gradient(180deg, var(--ds-spine-hi), var(--ds-spine) 55%, var(--ds-spine-lo));
+  box-shadow: inset 0 0 0 1px rgb(var(--ds-clear-rgb) / 0.6);
+}
+.shelf-case__item--ds .shelf-case__logo {
+  position: absolute; left: 3%; top: 18%; width: 11%; height: 64%; border-radius: 2px;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--ds-spine-ink); color: var(--ds-spine);
+  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.02); line-height: 1; font-style: italic;
+}
+.shelf-case__item--ds .shelf-case__title {
+  position: absolute; left: 17%; right: 5%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap;
+  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.024); line-height: 1;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-spine-ink);
+}
+/* The DS case that comes out (case-ds.js), built into the DS figure (from its
+   --dw): clear grey plastic, a little taller than wide, the white spine, the
+   game card lying on the tray in the middle, drawn like the figure's own
+   (.shelf-ds__card in shelf-looks.css) at its size, as it goes into the DS */
+.shelf-dvdcase--ds { --kw: calc(var(--dw) * 0.8); --kh: calc(var(--kw) * 1.1); --kd: calc(var(--kw) * 0.11); }
+.shelf-dvdcase--ds .shelf-dvdcase__face { background: linear-gradient(90deg, var(--ds-case-hi), var(--ds-case) 30%); }
+.shelf-dvdcase--ds .shelf-dvdcase__inside {
+  /* the card's recess in the middle of the tray */
+  background:
+    linear-gradient(var(--ds-case-lo), var(--ds-case-lo)) 50% 50% / 38% 33% no-repeat,
+    linear-gradient(var(--ds-case-hi), var(--ds-case-hi)) 50% 50% / 42% 37% no-repeat,
+    var(--ds-case);
+}
+.shelf-dvdcase--ds .shelf-dvdcase__spine { background: linear-gradient(90deg, var(--ds-spine-hi), var(--ds-spine)); }
+.shelf-dvdcase--ds :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgb(var(--ds-clear-rgb) / 0.4), transparent 35%, rgb(var(--ds-clear-rgb) / 0.12) 60%, transparent 75%);
+  box-shadow: inset 0 0 0 1px rgb(var(--ds-clear-rgb) / 0.6);
+}
+.shelf-dvdcase--ds .shelf-dvdcase__disc {
+  --gw: calc(var(--dw) * 0.25); --gh: calc(var(--dw) * 0.26);
+  left: calc((var(--kw) - var(--gw)) / 2); top: calc((var(--kh) - var(--gh)) / 2); width: var(--gw); height: var(--gh);
+  border-radius: 2px 2px 1px 1px; backface-visibility: hidden;
+  background: linear-gradient(180deg, var(--ds-card-hi), var(--ds-card) 70%, var(--ds-card-lo));
+}
+.shelf-dvdcase--ds .shelf-dvd__label {
+  inset: 7% 10% auto; width: 80%; height: 62%; border-radius: 0; mask: none; object-fit: cover;
 }
 
 /* look "ps2": PS2 cases standing, spines out (DVD-size keep cases, 190 x 135
@@ -412,6 +467,195 @@
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.22), transparent 30%, rgb(var(--jewel-clear-rgb) / 0.08) 60%, transparent 75%);
 }
+
+/* looks "x360" and "ps3": their cases standing, spines out, printed like real
+   NA ones (case-disc.js): the Xbox 360's green DVD-size keep case (190 x 135 x
+   14 mm) and the PS3's slimmer clear Blu-ray case (171 x 135 x 12). Both
+   spines: the console's band at the top (the 360's bright green one with the
+   round logo and XBOX 360 down it; the PS3's black one with PS3), the game's
+   strip (the cover's art, darkened) with its title, the rating box at the
+   foot. Like the PS2's, everything on a spine is sized from its width (em), so
+   the case that comes out prints the same at its size. Colours per kind:
+   --sp-case(-hi) the plastic, --sp-band the band, --sp-ink its print. */
+.shelf-case[data-look="x360"] {
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
+  --case-slot: calc(var(--cw) * 0.048 + 1px);
+  /* The console on a back-row tile reaches about 0.53 x its disc's size (--vd
+     in shelf-looks.css, repeated here; with its --v-x, --v-z, --v-deep and
+     turn) behind the tile's middle, and the bookcase normally stands ~128px
+     behind it: not enough room left to pull a case (about the bookcase's
+     depth) out of a shelf right behind it. It stands back a little more for
+     that (further back, its top goes under the toolbar). */
+  --case-setback: max(0px, calc(clamp(84px, 13vw, 150px) * 1.08 - 128px));
+}
+.shelf-case[data-look="ps3"] {
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
+  --case-slot: calc(var(--cw) * 0.042 + 1px);
+}
+:is(.shelf-case__item--x360, .shelf-dvdcase--x360) {
+  --sp-case: var(--x360-case); --sp-case-hi: var(--x360-case-hi); --sp-band: var(--x360-band); --sp-ink: var(--x360-band-ink);
+}
+:is(.shelf-case__item--ps3, .shelf-dvdcase--ps3) {
+  --sp-case: var(--ps3-case); --sp-case-hi: var(--ps3-case-hi); --sp-band: var(--ps3-band); --sp-ink: var(--ps3-band-ink);
+}
+.shelf-case__item--x360 {
+  width: calc(var(--cw) * 0.048); max-width: calc(var(--cw) * 0.06); height: 92%; border-radius: 1px;
+  font-size: calc(var(--cw) * 0.048);
+}
+/* (a Blu-ray case is 0.9 of a DVD case's height) */
+.shelf-case__item--ps3 {
+  width: calc(var(--cw) * 0.042); max-width: calc(var(--cw) * 0.053); height: 83%; border-radius: 1px;
+  font-size: calc(var(--cw) * 0.042);
+}
+:is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) {
+  background: linear-gradient(180deg, var(--sp-band) 0 var(--sp-band-h), var(--sp-case) var(--sp-band-h));
+  box-shadow: inset 0 0 0 1px var(--sp-case-hi), inset 0.12em 0 0.1em rgb(var(--jewel-clear-rgb) / 0.18);
+}
+:is(.shelf-case__item--x360, .shelf-dvdcase--x360 .shelf-dvdcase__spine) { --sp-band-h: 33%; }
+:is(.shelf-case__item--ps3, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) { --sp-band-h: 26%; }
+/* the 360's round logo: a white sphere with the X across it in green */
+:is(.shelf-case__item--x360, .shelf-dvdcase--x360 .shelf-dvdcase__spine) .shelf-case__logo {
+  position: absolute; left: 18%; top: 0.16em; width: 64%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--sp-band) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--sp-band) 42% 58%, transparent 58%),
+    radial-gradient(circle at 38% 32%, var(--sp-ink), var(--x360-chrome) 70%);
+}
+:is(.shelf-case__item--ps3, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__logo { display: none; }
+:is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__brand {
+  position: absolute; left: 0; right: 0; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap; line-height: 1; color: var(--sp-ink);
+}
+:is(.shelf-case__item--x360, .shelf-dvdcase--x360 .shelf-dvdcase__spine) .shelf-case__brand {
+  top: 17%; height: 15%; font-family: var(--font-ui); font-size: 0.16em; letter-spacing: 0.02em;
+}
+:is(.shelf-case__item--ps3, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__brand {
+  top: 3%; height: 21%; font-family: var(--font-head); font-size: 0.42em; letter-spacing: 0.08em;
+}
+:is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__art {
+  position: absolute; left: 6%; top: calc(var(--sp-band-h) + 1%); width: 88%; height: calc(87% - var(--sp-band-h));
+  object-fit: cover; image-rendering: var(--tex-rendering); filter: brightness(0.55) saturate(1.2);
+}
+:is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__title {
+  /* (centred across by its line height, the spine's width) */
+  position: absolute; left: 0; top: calc(var(--sp-band-h) + 2%); width: 100%; bottom: 13%;
+  writing-mode: vertical-rl; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--font-ui); font-size: 0.46em; line-height: 2.17em;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+  text-shadow: 1px 1px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+/* the rating box: a small white box with its black letter block */
+:is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__code {
+  position: absolute; left: 24%; right: 24%; bottom: 2.5%; height: 7%; border-radius: 1px;
+  background: linear-gradient(var(--c-ink), var(--c-ink)) 50% 30% / 60% 45% no-repeat, var(--c-white);
+  opacity: 0.85;
+}
+/* The cases that come out (case-disc.js), built into the figure: the 360's
+   from its disc's size --vd, green plastic under the clear sleeve; the PS3's
+   from its disc's --pw, a dark tray under a clear lid (the jewel case's sheen) */
+.shelf-dvdcase--x360 { --kw: calc(var(--vd) * 0.85); --kh: calc(var(--kw) * 1.41); --kd: calc(var(--kw) * 0.1); }
+.shelf-dvdcase--ps3 { --kw: calc(var(--pw) * 0.85); --kh: calc(var(--kw) * 1.27); --kd: calc(var(--kw) * 0.09); }
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__face { background: linear-gradient(90deg, var(--sp-case-hi), var(--sp-case) 30%); }
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__inside {
+  background: radial-gradient(circle, var(--sp-case-hi) 0 7%, var(--sp-case) 7.5%);
+}
+/* its spine printed like the shelf's (above), sized from its thickness */
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__spine {
+  font-size: var(--kd);
+  background: linear-gradient(180deg, var(--sp-band) 0 var(--sp-band-h), var(--sp-case) var(--sp-band-h));
+}
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.22), transparent 30%, rgb(var(--jewel-clear-rgb) / 0.08) 60%, transparent 75%);
+}
+.shelf-dvdcase--ps3 :is(.shelf-dvdcase__edge--r, .shelf-dvdcase__edge--t, .shelf-dvdcase__edge--b) {
+  background: linear-gradient(90deg, rgb(var(--jewel-clear-rgb) / 0.45), rgb(var(--jewel-clear-rgb) / 0.2));
+}
+
+/* "stand": a stepped black cartridge stand (like the 3D-printed ones): tiers
+   of carts standing face out, each tier higher and further back (--step) than
+   the one below, so every label shows over the carts in front of it. Each
+   tier is a tread with a ribbed lip along its front (hiding the carts' feet)
+   and a riser down to the tier below (behind its carts); the sides are
+   stepped to match and the back stands full height. No top, no front frame,
+   no boards. It holds 32 (4 tiers of 8). Rows set themselves back by their
+   place (--r, from case.js), so case.js reads each item's depth off its row. */
+.shelf-case--stand {
+  --case-share: 0.42; --case-per-row: 8; --case-min-rows: 1; --case-max-rows: 4;
+  --frame: 0px; --board: 0px;
+  --step: calc(var(--cw) * 0.045); --lip: calc(var(--row-h) * 0.5);
+  --case-c: var(--stand); --case-c-hi: var(--stand-hi); --case-c-lo: var(--stand-lo);
+  --case-bk: var(--stand-lo); --case-bk-hi: var(--stand);
+}
+.shelf-case--stand .shelf-case__top, .shelf-case--stand::after { display: none; }
+.shelf-case--stand .shelf-case__row {
+  justify-content: center;
+  transform: translateZ(calc((var(--rows) - 1 - var(--r, 0)) * var(--step) * -1));
+}
+/* the lip and, under it, the riser down to the tier below (the bottom tier
+   has only its lip): ribbed like printed plastic */
+.shelf-case--stand .shelf-case__row::before {
+  bottom: calc(var(--row-h) * -1); height: calc(var(--row-h) + var(--lip));
+  background:
+    linear-gradient(180deg, var(--case-c-hi) 0 1px, transparent 1px),
+    repeating-linear-gradient(180deg, var(--case-c) 0 3px, var(--case-c-lo) 3px 4px);
+}
+.shelf-case--stand .shelf-case__row:last-child::before { bottom: 0; height: var(--lip); }
+/* the tread runs back to the back panel */
+.shelf-case--stand .shelf-case__row::after {
+  height: calc(var(--case-d) - (var(--rows) - 1 - var(--r, 0)) * var(--step));
+  background: linear-gradient(0deg, var(--case-c), var(--case-c-lo));
+}
+/* The sides, stepped: one block per tier, from its front back to the back
+   panel and from the floor up to its lip's top (anchored bottom right: the
+   side's right edge is the back), the blocks for tiers it hasn't got making a
+   post at the back, full height */
+.shelf-case--stand .shelf-case__side {
+  --blk: linear-gradient(180deg, var(--case-c-hi), var(--case-c) 20%, var(--case-c-lo));
+  background:
+    var(--blk) right bottom / 100% var(--lip) no-repeat,
+    var(--blk) right bottom / calc(100% - var(--step)) min(100%, calc(var(--row-h) + var(--lip))) no-repeat,
+    var(--blk) right bottom / calc(100% - var(--step) * 2) min(100%, calc(var(--row-h) * 2 + var(--lip))) no-repeat,
+    var(--blk) right bottom / calc(100% - var(--step) * 3) min(100%, calc(var(--row-h) * 3 + var(--lip))) no-repeat,
+    var(--blk) right bottom / calc(100% - var(--step) * 4) 100% no-repeat;
+}
+
+/* look "snes": cartridges standing face out (NA: grey, grooved down both
+   sides, the label up top with the box art and the red strip, the grip
+   below; the lip hides the grip). Drawn flat, with a top face going back
+   their thickness, so a tier seen from above has an edge. The figure doesn't
+   fly: the cart does (case-snes.js). --case-row is a tier's rise, about 0.6
+   of a cart's height, so each tier's labels clear the carts in front. */
+.shelf-case[data-look="snes"] {
+  --case-deep: 0.22; --case-row: 0.05; --case-sit: 0.09;
+  --case-slot: calc(var(--cw) * 0.1 + 1px);
+}
+.shelf-case__item--snes {
+  flex: none; width: calc(var(--cw) * 0.1); height: calc(var(--cw) * 0.08);
+  border-radius: 2px 2px 1px 1px; transform-style: preserve-3d;
+  background:
+    linear-gradient(180deg, rgb(var(--c-white-rgb) / 0.14), transparent 45%),
+    linear-gradient(90deg, transparent 9%, var(--cart-grey) 9% 91%, transparent 91%),
+    repeating-linear-gradient(180deg, var(--cart-grey-hi) 0 1px, var(--cart-grey-lo) 1px 2px, var(--cart-grey) 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--cart-grey-lo);
+}
+.shelf-case__item--snes::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cw) * 0.015);
+  transform-origin: 50% 0; transform: rotateX(-90deg);
+  background: linear-gradient(180deg, var(--cart-grey-hi), var(--cart-grey));
+}
+.shelf-case__item--snes .shelf-case__label {
+  position: absolute; top: 6%; left: 15%; width: 70%; height: 47%; overflow: hidden;
+  background: var(--c-ink); border-radius: 1px;
+}
+.shelf-case__item--snes .shelf-case__art {
+  position: absolute; top: 5%; left: 4%; width: 76%; height: 90%; object-fit: cover; image-rendering: var(--tex-rendering);
+}
+.shelf-case__item--snes .shelf-case__label::after {
+  content: ""; position: absolute; right: 5%; bottom: 8%; width: 10%; height: 42%; background: var(--cart-red);
+}
+/* (the title is only for the cart that comes out: case-show.js entryOf()) */
+.shelf-case__item--snes .shelf-case__title { display: none; }
 
 /* A look with no STOW entry in case.js yet (it warns): plain blocks */
 .shelf-case__item--plain {

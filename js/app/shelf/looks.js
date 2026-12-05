@@ -9,7 +9,7 @@
    Each entry in LOOKS is one of two kinds:
    - shape: replaces the picture with a 3D object (book, disc, cart, snes). The
      usual picture/score hologram swap still wraps it.
-   - pop: builds the whole figure itself (tv, projector, ps1, ps2, x360, ds), usually by
+   - pop: builds the whole figure itself (tv, projector, ps1, ps2, x360, ps3, ds), usually by
      wrapping popArt() of a simpler look in a scene, so the swap happens inside.
    test: [root, faces, count] tells the smoke test what a figure with a picture
    must contain: `count` elements matching `faces` inside `root`.
@@ -209,6 +209,11 @@
       <span class="shelf-x360__pic">${inner}</span>
     </span></span>`;
 
+  // look: "ps3": the game's disc floating on its own, as look "disc" does, in a
+  // box of its own (.shelf-ps3) for the PS3 floor's bookcase: the case that
+  // comes out for it is built in there (case-disc.js)
+  const discAlone = (inner) => `<span class="shelf-ps3"><span class="shelf-ps3__pic">${inner}</span></span>`;
+
   // look: "ds": an open Nintendo DS Lite lying on the tile. The cover plays on the
   // top screen (whole, over a blurred copy of itself, since DS boxes are taller
   // than the 4:3 screen) and the score sits on the touch screen below, so both
@@ -265,6 +270,7 @@
     ps1: { pop: (item) => console3d(popArt(item, "disc black")), test: [".shelf-ps1", ".shelf-ps1__face, .shelf-ps1 .shelf-disc__face", 12] },
     ps2: { pop: (item) => console3d(popArt(item, "disc blue"), true), test: [".shelf-ps1--slim", ".shelf-ps1__face, .shelf-ps1--slim .shelf-disc__face", 12] },
     x360: { pop: (item) => console360(popArt(item, "disc")), test: [".shelf-x360", ".shelf-x360__face, .shelf-x360 .shelf-disc__face", 12] },
+    ps3: { pop: (item) => discAlone(popArt(item, "disc")), test: [".shelf-ps3", ".shelf-ps3__pic .shelf-disc__face", 7] },
     ds: { pop: ds3d, test: [".shelf-ds", ".shelf-ds__face", 11] },
   };
 
