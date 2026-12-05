@@ -1,18 +1,22 @@
-/* shelf/case-show.js: the shared part of a furniture item's own show (a STOW
+/* shelf/case-show.js: the shared parts of a furniture item's own show (a STOW
    entry with load(), see prop() in case.js), for kinds whose figure stays on
-   its tile while a case comes out for it: a DVD case (case-dvd.js), a PS1
-   jewel case or PS2 case (case-ps1.js), an Xbox 360 or PS3 case
-   (case-disc.js). discFlight() is the disc's part for the figures that float
-   a disc (all but the TV).
+   its tile while something comes out of the furniture for it.
+     stage(ctx, kind)  the life of any such show (wait -> load -> idle -> leave
+             -> over), returning the { leave(), stop(done) } prop() expects; the
+             SNES cart (case-snes.js) runs on it directly.
+     show(ctx, spec)   a case's show on it: a DVD case (case-dvd.js), a DS case
+             (case-ds.js), and through discShow() the disc figures' cases (PS1/PS2:
+             case-ps1.js, Xbox 360/PS3: case-disc.js).
+     discShow(ctx, k)  show() plus discFlight(), the disc's part for the
+             figures that float a disc.
    The case comes out of its place in the furniture (in the pose it's stored
    in), stops just in front of the furniture turned to you at the furniture's
    scale, and opens (the lid swings out on the spine to lie flat); the kind
    plays the rest (what the disc does) alongside. The case stays there, open and
    empty, while its entry is picked. Picked away from (leave()), the figure goes
-   with its tile (.is-away on the host), the case shuts and goes back to its
-   place from wherever it is.
-   App.cases.show(ctx, spec) returns the { leave(), stop(done) } prop() expects.
-   spec:
+   with its tile (.is-away on the host, and back in its waiting state: empty()),
+   the case shuts and goes back to its place from wherever it is.
+   show() spec:
      host    the element in the figure the case is built into. It must be
              positioned: the case moves in its frame (the shelf points are moved
              to its top-left corner and its set-back, its translate's z).
@@ -25,22 +29,23 @@
      ahead   optional: how far in front of the furniture it stops, as a share of
              the furniture's depth past pulled out (0.6)
      clear(C, half)   optional: moves C (its place in front, in the host's
-             frame) out of the figure (see aside())
+             frame) out of the figure (see aside()); by default out of the
+             figure's box (figureBox())
      empty() optional: puts the figure in its waiting state (no disc yet) at
              once, before any wait (the show may wait for the shelves to stop
              or the last case to clear, and the figure is already built); the
              show itself keeps it so; full() undoes it, however the show ends
      play(g) the kind's part, started with the case's: pushes its animations
-             onto g.anims and its timed steps ([ms, fn]) onto g.steps, and
-             returns hooks { idle(), leave(), reset() }. g also has C, sF (the
+             onto g.anims and its timed steps ([ms, fn]) onto g.steps, and may
+             return hooks { idle(), leave(), reset() }. g also has C, sF (the
              case's scale there), local(w) (a point in the host's frame as the
-             disc's own translate in the case), inHost, f(ms), css, s, box, lid,
-             disc, p, T.
+             disc's own translate in the case), inHost, f(ms), box, lid, disc,
+             p, T.
    The tile springing up or down under it (picked, locked) would carry the case
    along: the CSS takes the tile's rise off it again (--lift-at). */
 (() => {
   const { esc } = App;
-  const { px, offsetIn } = App.cases;
+  const { px, offsetIn, tzOf, cssLoops } = App.cases;
   const { discLabel } = App.looks;
   const OPEN = "y -178deg"; // flat open, on the left
   // Putting it away: quick, and the lid shuts on the way, so it's out of the
@@ -48,7 +53,7 @@
   // of it): down to pulled out's height by UP (still standing, so it never
   // dips into the floor while it lies down), back to pulled out by OUT, home by
   // AWAY, the lid shut by SHUT.
-  // leave() returns CLEAR, how long the next case should hold back so the two
+  // leave() returns CLEAR, how long the next show should hold back so the two
   // don't cross in front of the furniture.
   const AWAY = 520;
   const UP = 0.3;
@@ -77,6 +82,19 @@
         <span class="shelf-dvdcase__face shelf-dvdcase__lining">${art(e)}</span>
       </span>
     </span>`;
+  // A furniture item's picture (its .shelf-case__art: the cover's art, for
+  // the kinds that print it on a spine or label), if the entry has one
+  const itemArt = (e) => (e.image
+    ? `<img class="shelf-case__art" src="${esc(e.image)}" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" loading="lazy" />`
+    : "");
+  // A keep case's spine printed like an NA one, standing (PS2, Xbox 360, PS3):
+  // the console's band at the top (its logo, if it prints one, and its name
+  // down it), the game's own strip (the cover's art, darkened) with its title,
+  // and the code or rating box at the foot. The case that comes out prints the
+  // same markup on its spine.
+  const spineHTML = (brand, logo = true) => (e) => (logo ? `<span class="shelf-case__logo"></span>` : "") +
+    `<span class="shelf-case__brand">${brand}</span>${itemArt(e)}` +
+    `<span class="shelf-case__title">${esc(e.title || "?")}</span><span class="shelf-case__code"></span>`;
   // The entry a furniture item stands for, as far as the case needs it (its
   // title and picture), the picture from the figure if the item has none
   const entryOf = (item, fig) => ({
@@ -84,8 +102,10 @@
     image: item.querySelector(".shelf-case__art")?.getAttribute("src") || fig?.querySelector("img")?.getAttribute("src"),
   });
 
+  // Keyframe values: px for a translate, a number for a scale (s3: even)
   const css = (v) => v.map((n) => `${n.toFixed(1)}px`).join(" ");
   const s = (n) => n.toFixed(3);
+  const s3 = (n) => `${s(n)} ${s(n)} ${s(n)}`;
 
   // C (the case's middle, in the host's frame) moved aside, along the host's x,
   // to the nearer side of a figure's box { l, r, t, b, z } (z: how far it
@@ -99,6 +119,36 @@
     const toLeft = C[0] + hw - box.l;
     const toRight = box.r - (C[0] - hw * 3);
     C[0] += toLeft < toRight ? -toLeft : toRight;
+  };
+  // A figure's box for aside(): its host, the part over it (a floating disc
+  // swaying about 0.4 of its width either way) included, a little bigger all
+  // round, and widened to take in part (a box { l, r, t, b, z0, z1 } of another
+  // part of the figure, e.g. a console beside it), if any
+  const figureBox = (host, part) => {
+    const w = host.offsetWidth;
+    const gap = w * 0.06;
+    const box = { l: -gap, r: w + gap, t: -gap, b: host.offsetHeight, z: w * 0.4 + gap };
+    if (part) {
+      box.l = Math.min(box.l, part.l);
+      box.r = Math.max(box.r, part.r);
+      box.t = Math.min(box.t, part.t);
+      box.z = Math.max(box.z, -part.z0, part.z1);
+    }
+    return box;
+  };
+  // The box { l, r, t, b, z0, z1 } round some points (a part's corners, in the
+  // host's frame), a little bigger all round, for arc()
+  const boxOf = (pts, pad = 0) => {
+    const lo = (k) => Math.min(...pts.map((q) => q[k])) - pad;
+    const hi = (k) => Math.max(...pts.map((q) => q[k])) + pad;
+    return { l: lo(0), r: hi(0), t: lo(1), b: hi(1), z0: lo(2), z1: hi(2) };
+  };
+  // A point [x, y, z] turned (rotateY, deg) round the upright line at x = cx,
+  // as a figure's part turned with it on its tile
+  const turnY = (cx, deg) => {
+    const a = (deg * Math.PI) / 180;
+    const [co, si] = [Math.cos(a), Math.sin(a)];
+    return ([x, y, z]) => [cx + (x - cx) * co + z * si, y, -(x - cx) * si + z * co];
   };
 
   // A disc's way from its case (a) to where it goes (b), in the host's frame:
@@ -129,11 +179,26 @@
     for (let h = 0; h <= unit * 3; h += unit * 0.1) {
       p = [mid[0], mid[1] - h, mid[2]];
       if (clears(p)) break;
-      if (!around) continue;
+      // (at h = 0 going round is the same arc)
+      if (!around || !h) continue;
       p = [mid[0], mid[1] - h * 0.2, mid[2] + h * 1.5];
       if (clears(p)) break;
     }
     return (t) => at(p, t);
+  };
+  // Keyframes for one smooth flight from ms `from` to `to` of a show (f(ms):
+  // its share of the whole), eased as a whole (smoothstep): pose(t) is the
+  // keyframe at t (0 to 1); n + 1 of them
+  const glide = (f, from, to, pose, n = 10) => Array.from({ length: n + 1 }, (_, k) => {
+    const u = k / n;
+    return { offset: f(from + (to - from) * u), ...pose(u * u * (3 - 2 * u)) };
+  });
+  // ...and gone from ms `at` (handed over to the figure's own): the last
+  // keyframe held, hidden, to the end
+  const vanish = (keys, f, at) => {
+    const end = keys[keys.length - 1];
+    keys.push({ ...end, offset: f(at) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
+    return keys;
   };
 
   // A keep case's pose standing in the furniture, spine out (the spine's on its
@@ -143,9 +208,8 @@
   // and PS3 cases.)
   const standing = ({ kh, kd, iw, ih }, p) => {
     const sy = Math.min(1, ih / kh);
-    return { rotate: `y ${(90 - p.tz).toFixed(1)}deg`, scale: `${sy.toFixed(3)} ${sy.toFixed(3)} ${(iw / kd).toFixed(3)}`, front: Math.min(sy, 0.75) };
+    return { rotate: `y ${(90 - p.tz).toFixed(1)}deg`, scale: `${s(sy)} ${s(sy)} ${s(iw / kd)}`, front: Math.min(sy, 0.75) };
   };
-
   // A case's pose lying flat in a stack, spine out (in a rack: the PS1's jewel
   // cases, the DS cases): stood spine out first (as standing()) and laid on its
   // back (rotateX, applied first, in its own frame). The scale acts between the
@@ -155,19 +219,146 @@
   // figure's, or it would hide it.
   const lying = ({ kh, kd, iw, ih }, p) => {
     const across = iw / kh;
-    const thick = ih / kd;
     return {
       rotate: `y ${(90 - p.tz).toFixed(1)}deg`, transform: "rotateX(90deg)",
-      scale: `${across.toFixed(3)} ${thick.toFixed(3)} ${across.toFixed(3)}`, front: Math.min(across, 0.75),
+      scale: `${s(across)} ${s(ih / kd)} ${s(across)}`, front: Math.min(across, 0.75),
     };
   };
 
   // Where an element's CSS sway starts (deg, its first rotateY keyframe), so a
-  // disc flown in lands turned the way the figure's own disc sets off
+  // part flown in lands turned the way the figure's own sets off
   const swayStart = (el) => {
     const a = el?.getAnimations().find((x) => x instanceof CSSAnimation);
     const m = /rotateY\((-?[\d.]+)deg\)/.exec(a?.effect.getKeyframes()[0]?.transform || "");
     return m ? +m[1] : 0;
+  };
+  // A figure's CSS loops (everything running in el) held while it waits for
+  // what's coming out of the furniture: hold() pauses them at `wait` (a share
+  // of each loop), wake() plays them on from `go` (once: the hand-over and the
+  // show's end may both call it)
+  const holdLoops = (el, wait = 0, go = wait) => {
+    let held = false;
+    const seek = (a, share) => { a.currentTime = a.effect.getTiming().duration * share; };
+    return {
+      hold: () => { held = true; cssLoops(el).forEach((a) => { a.pause(); seek(a, wait); }); },
+      wake: () => {
+        if (!held) return;
+        held = false;
+        cssLoops(el).forEach((a) => { seek(a, go); a.play(); });
+      },
+    };
+  };
+
+  // The shelf's points (places() at the tile's height `lift`) in a figure's
+  // host's frame: its top-left corner and set-back (its translate's z), from
+  // the figure's frame (whose origin is the figure's middle)
+  const hostFrame = (ctx, host, lift) => {
+    const { icon } = ctx;
+    const p = ctx.places(lift);
+    const pop = icon.closest(".shelf-pop");
+    const a = offsetIn(host, pop);
+    const b = offsetIn(icon, pop);
+    const origin = [a.x - b.x - icon.offsetWidth / 2, a.y - b.y - icon.offsetHeight / 2, tzOf(host)];
+    return { p, inHost: (q) => p.vec(q).map((n, k) => n - origin[k]) };
+  };
+
+  // The life of a show, whatever comes out (wait -> load -> idle -> leave ->
+  // over): it waits ctx.wait, starts, rests once its first animation has
+  // finished, and when another entry is picked the figure goes with its tile
+  // (.is-returning holds the tile up, as a figure flying home would be, so what
+  // goes home keeps to its course) while what came out goes home. kind:
+  //   host      the figure's element it's built into
+  //   empty(), full()   the figure's waiting state and its undoing (see show())
+  //   start(g, frame, lift)  builds what comes out and pushes its animations
+  //             onto g.anims (the first one's end is the rest) and its timed
+  //             steps onto g.steps; frame: hostFrame()
+  //   idle()    holds the rest (the animations are gone by then)
+  //   leave(g, was)  sets off home from wherever it is (was: "load" or "idle";
+  //             g.halt() drops the animations), returning the animation that
+  //             ends there (pushed onto g.anims)
+  //   reset()   clears it all away
+  const stage = (ctx, kind) => {
+    const { item, tile, icon } = ctx;
+    const { host } = kind;
+    let phase = "wait";
+    let timers = [];
+    const g = { anims: [], steps: [] };
+    const unwait = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    g.halt = () => {
+      unwait();
+      g.anims.forEach((a) => { a.onfinish = null; a.cancel(); });
+      g.anims = [];
+    };
+
+    // Home: everything goes
+    const over = () => {
+      if (phase === "over") return;
+      const left = phase === "leave";
+      phase = "over";
+      g.halt();
+      kind.reset?.();
+      kind.full?.();
+      host.classList.remove("is-away");
+      if (left) {
+        tile.classList.remove("is-returning");
+        tile.style.removeProperty("--lift");
+        if (!tile.classList.contains("is-selected")) icon.textContent = "";
+      }
+      ctx.done();
+    };
+
+    // Played out: held there (with inline styles, so the animations can go)
+    const idle = () => {
+      if (phase !== "load") return;
+      phase = "idle";
+      g.steps.forEach(([, fn]) => fn());
+      g.steps = [];
+      g.halt();
+      kind.idle?.();
+      kind.full?.();
+    };
+
+    const start = () => {
+      phase = "load";
+      const lift = px(tile, "--lift-to");
+      kind.start(g, hostFrame(ctx, host, lift), lift);
+      g.anims[0].onfinish = idle;
+      item.classList.add("is-out");
+      timers = g.steps.map(([ms, fn]) => setTimeout(fn, ms));
+    };
+
+    kind.empty?.();
+    if (ctx.wait) timers.push(setTimeout(start, ctx.wait));
+    else start();
+
+    return {
+      leave() {
+        if (phase === "wait") return void over();
+        if (phase !== "load" && phase !== "idle") return 0;
+        const was = phase;
+        phase = "leave";
+        unwait();
+        g.anims.forEach((a) => { a.onfinish = null; });
+        const home = kind.leave(g, was);
+        tile.classList.add("is-returning");
+        tile.style.setProperty("--lift", `${px(tile, "--lift")}px`);
+        host.classList.add("is-away");
+        kind.empty?.();
+        if (App.reduceMotion() || !home) return void over();
+        home.onfinish = over;
+        return CLEAR;
+      },
+      // stop(true): as if played out (the smoke test); stop(false): dropped,
+      // what came out straight back in its place
+      stop(done) {
+        if (!done || phase === "leave") return over();
+        if (phase === "wait") { g.halt(); start(); }
+        idle();
+      },
+    };
   };
 
   // For figures that float a disc (the PlayStations, the Xbox 360, the PS3):
@@ -196,17 +387,11 @@
     const r0 = (fd * sF) / 2;
     const way = arc(C, at, (t) => { const r = r0 * (1 + (big - 1) * t); return [r, r, 0]; }, boxes, dd, around);
     const sway = swayStart(target.querySelector(".shelf-disc__spin")) + turn;
-    // One smooth flight along it: keyframes along the arc, eased as a whole
-    // (smoothstep), the size and turn going with it
-    const N = 10;
-    const keys = [{ offset: 0, translate: "0 0 0", rotate: "y 0deg", scale: "1", visibility: "visible" }];
-    for (let k = 0; k <= N; k++) {
-      const u = k / N;
-      const t = u * u * (3 - 2 * u);
-      keys.push({ offset: f(from + (to - from) * u), translate: local(way(t)), rotate: `y ${(sway * t).toFixed(1)}deg`, scale: s(1 + (big - 1) * t), visibility: "visible" });
-    }
-    const end = keys[keys.length - 1];
-    keys.push({ ...end, offset: f(to) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
+    // One smooth flight along it, the size and turn going with it
+    const keys = vanish([
+      { offset: 0, translate: "0 0 0", rotate: "y 0deg", scale: "1", visibility: "visible" },
+      ...glide(f, from, to, (t) => ({ translate: local(way(t)), rotate: `y ${(sway * t).toFixed(1)}deg`, scale: s(1 + (big - 1) * t), visibility: "visible" })),
+    ], f, to);
     g.anims.push(disc.animate(keys, { duration: T.total, fill: "forwards" }));
     g.anims.push(pic.animate([
       { offset: 0, scale: "0" },
@@ -216,159 +401,95 @@
     ], { duration: T.total, fill: "forwards" }));
     g.steps.push([to, () => {
       pic.style.removeProperty("scale");
-      loop.getAnimations({ subtree: true }).forEach((a) => {
-        if (a instanceof CSSAnimation) a.currentTime = 0;
-      });
+      cssLoops(loop).forEach((a) => { a.currentTime = 0; });
     }]);
   };
 
   const show = (ctx, spec) => {
-    const { item, tile, icon } = ctx;
+    const { item } = ctx;
     const { host, T } = spec;
     const f = (ms) => ms / T.total;
-
-    // wait -> load -> idle (open in front of the furniture) -> leave -> over
-    let phase = "wait";
-    let timers = [];
     let hooks = {};
     let box = null; // the case
     let lid = null;
     let disc = null;
     let at = null; // its stops, as its own translate/rotate/transform/scale
-    const g = { anims: [], steps: [] };
 
-    const halt = () => {
-      timers.forEach(clearTimeout);
-      timers = [];
-      g.anims.forEach((a) => { a.onfinish = null; a.cancel(); });
-      g.anims = [];
-    };
+    return stage(ctx, {
+      host,
+      empty: spec.empty,
+      full: spec.full,
+      start: (g, { p, inHost }, lift) => {
+        host.insertAdjacentHTML("beforeend", spec.html);
+        box = host.lastElementChild;
+        box.style.setProperty("--lift-at", `${lift}px`);
+        lid = box.querySelector(".shelf-dvdcase__lid");
+        disc = box.querySelector(".shelf-dvdcase__disc");
+        const dims = {
+          kw: box.offsetWidth, kh: box.offsetHeight, kd: box.querySelector(".shelf-dvdcase__spine").offsetWidth,
+          iw: item.offsetWidth, ih: item.offsetHeight,
+        };
+        const stored = spec.stored(dims, p);
+        const sF = stored.front;
+        // In front of the furniture: a little further out than pulled out (by
+        // spec.ahead of the furniture's depth), as high as its place, but at
+        // least high enough that standing there its foot is clear of the floor
+        // (a case from a bottom shelf of a rack lies lower than it stands tall),
+        // and not in the figure
+        const rise = Math.max(p.slot.z, (dims.kh * sF) / 2 + dims.kh * sF * 0.06);
+        const C = inHost({ ...p.slot, y: p.out.y + (p.out.y - p.slot.y) * (spec.ahead ?? 0.6), z: rise });
+        const half = { hw: (dims.kw * sF) / 2, hh: (dims.kh * sF) / 2 };
+        if (spec.clear) spec.clear(C, half);
+        else aside(C, half, figureBox(host));
+        const kept = { rotate: stored.rotate, transform: stored.transform || "none", scale: stored.scale };
+        at = {
+          slot: { translate: css(inHost(p.slot)), ...kept },
+          out: { translate: css(inHost(p.out)), ...kept },
+          // pulled out and raised to that height before it turns to stand, so it
+          // doesn't swing into the floor on the way
+          up: { translate: css(inHost({ ...p.out, z: rise })), ...kept },
+          front: { translate: css(C), rotate: "y 0deg", transform: "none", scale: s3(sF) },
+        };
+        g.anims.push(box.animate([
+          { offset: 0, ...at.slot, easing: "ease-out" },
+          { offset: f(T.out), ...at.out, easing: "ease-in-out" },
+          { offset: f(T.out + (T.front - T.out) * 0.35), ...at.up, easing: "ease-in-out" },
+          { offset: f(T.front), ...at.front },
+          { offset: 1, ...at.front },
+        ], { duration: T.total, fill: "forwards" }));
+        // The lid swings open on the spine like a book, all the way round to lie
+        // flat on the left (half open, it hides the disc)
+        g.anims.push(lid.animate([
+          { offset: 0, rotate: "y 0deg" },
+          { offset: f(T.open[0]), rotate: "y 0deg", easing: "ease-out" },
+          { offset: f(T.open[1]), rotate: OPEN },
+          { offset: 1, rotate: OPEN },
+        ], { duration: T.total, fill: "forwards" }));
 
-    // The case is home: everything goes
-    const over = () => {
-      if (phase === "over") return;
-      const left = phase === "leave";
-      phase = "over";
-      halt();
-      box?.remove();
-      hooks.reset?.();
-      spec.full?.();
-      host.classList.remove("is-away");
-      if (left) {
-        tile.classList.remove("is-returning");
-        tile.style.removeProperty("--lift");
-        if (!tile.classList.contains("is-selected")) icon.textContent = "";
-      }
-      ctx.done();
-    };
-
-    // The disc is in: the case stays open in front of the furniture (held with
-    // inline styles, so the show's animations can go)
-    const idle = () => {
-      if (phase !== "load") return;
-      phase = "idle";
-      g.steps.forEach(([, fn]) => fn());
-      halt();
-      Object.assign(box.style, at.front);
-      lid.style.rotate = OPEN;
-      disc.style.visibility = "hidden";
-      hooks.idle?.();
-      spec.full?.();
-    };
-
-    const start = () => {
-      phase = "load";
-      const lift = px(tile, "--lift-to");
-      const p = ctx.places(lift);
-      // The host's top-left corner and set-back, in the figure's frame (whose
-      // origin is the figure's middle), to move the shelf points into its frame
-      const pop = icon.closest(".shelf-pop");
-      const a = offsetIn(host, pop);
-      const b = offsetIn(icon, pop);
-      const back = parseFloat(getComputedStyle(host).translate.split(" ")[2]) || 0;
-      const origin = [a.x - b.x - icon.offsetWidth / 2, a.y - b.y - icon.offsetHeight / 2, back];
-      const inHost = (q) => p.vec(q).map((n, k) => n - origin[k]);
-
-      host.insertAdjacentHTML("beforeend", spec.html);
-      box = host.lastElementChild;
-      box.style.setProperty("--lift-at", `${lift}px`);
-      lid = box.querySelector(".shelf-dvdcase__lid");
-      disc = box.querySelector(".shelf-dvdcase__disc");
-      const dims = {
-        kw: box.offsetWidth, kh: box.offsetHeight, kd: box.querySelector(".shelf-dvdcase__spine").offsetWidth,
-        iw: item.offsetWidth, ih: item.offsetHeight,
-      };
-      const stored = spec.stored(dims, p);
-      const sF = stored.front;
-      // In front of the furniture: a little further out than pulled out (by
-      // spec.ahead of the furniture's depth), as high as its place, but at
-      // least high enough that standing there its foot is clear of the floor
-      // (a case from a bottom shelf of a rack lies lower than it stands tall),
-      // and not in the figure
-      const rise = Math.max(p.slot.z, (dims.kh * sF) / 2 + dims.kh * sF * 0.06);
-      const C = inHost({ ...p.slot, y: p.out.y + (p.out.y - p.slot.y) * (spec.ahead ?? 0.6), z: rise });
-      spec.clear?.(C, { hw: (dims.kw * sF) / 2, hh: (dims.kh * sF) / 2 });
-      const kept = { rotate: stored.rotate, transform: stored.transform || "none", scale: stored.scale };
-      at = {
-        slot: { translate: css(inHost(p.slot)), ...kept },
-        out: { translate: css(inHost(p.out)), ...kept },
-        // pulled out and raised to that height before it turns to stand, so it
-        // doesn't swing into the floor on the way
-        up: { translate: css(inHost({ ...p.out, z: rise })), ...kept },
-        front: { translate: css(C), rotate: "y 0deg", transform: "none", scale: `${s(sF)} ${s(sF)} ${s(sF)}` },
-      };
-      g.anims.push(box.animate([
-        { offset: 0, ...at.slot, easing: "ease-out" },
-        { offset: f(T.out), ...at.out, easing: "ease-in-out" },
-        { offset: f(T.out + (T.front - T.out) * 0.35), ...at.up, easing: "ease-in-out" },
-        { offset: f(T.front), ...at.front },
-        { offset: 1, ...at.front },
-      ], { duration: T.total, fill: "forwards" }));
-      // The lid swings open on the spine like a book, all the way round to lie
-      // flat on the left (half open, it hides the disc)
-      g.anims.push(lid.animate([
-        { offset: 0, rotate: "y 0deg" },
-        { offset: f(T.open[0]), rotate: "y 0deg", easing: "ease-out" },
-        { offset: f(T.open[1]), rotate: OPEN },
-        { offset: 1, rotate: OPEN },
-      ], { duration: T.total, fill: "forwards" }));
-
-      Object.assign(g, {
-        C, sF, inHost, f, css, s, box, lid, disc, p, T,
-        // (the disc's place in the case is its middle; the case is at C, at sF)
-        local: (w) => css(w.map((n, k) => (n - C[k]) / sF)),
-      });
-      hooks = spec.play(g) || {};
-      g.anims[0].onfinish = idle;
-      item.classList.add("is-out");
-      timers = g.steps.map(([ms, fn]) => setTimeout(fn, ms));
-    };
-
-    spec.empty?.();
-    if (ctx.wait) timers.push(setTimeout(start, ctx.wait));
-    else start();
-
-    return {
-      // Another entry was picked: the figure goes with its tile, the case shuts
-      // and goes back into its place from wherever it is (its tile is held up,
-      // .is-returning, as a figure flying home would be, so the case keeps to
-      // its course)
-      leave() {
-        if (phase === "wait") return void over();
-        if (phase !== "load" && phase !== "idle") return 0;
+        Object.assign(g, {
+          C, sF, inHost, f, box, lid, disc, p, T,
+          // (the disc's place in the case is its middle; the case is at C, at sF)
+          local: (w) => css(w.map((n, k) => (n - C[k]) / sF)),
+        });
+        hooks = spec.play(g) || {};
+      },
+      // The disc is in: the case stays open in front of the furniture
+      idle: () => {
+        Object.assign(box.style, at.front);
+        lid.style.rotate = OPEN;
+        disc.style.visibility = "hidden";
+        hooks.idle?.();
+      },
+      // The case shuts and goes back into its place from wherever it is
+      leave: (g) => {
         const now = getComputedStyle(box);
         const from = { translate: now.translate, rotate: now.rotate, transform: now.transform, scale: now.scale };
         const lidFrom = getComputedStyle(lid).rotate;
-        halt();
+        g.halt();
         ["translate", "rotate", "transform", "scale"].forEach((k) => box.style.removeProperty(k));
         lid.style.removeProperty("rotate");
-        phase = "leave";
         disc.style.visibility = "hidden";
         hooks.leave?.();
-        tile.classList.add("is-returning");
-        tile.style.setProperty("--lift", `${px(tile, "--lift")}px`);
-        host.classList.add("is-away");
-        if (App.reduceMotion()) return void over();
         g.anims.push(lid.animate([
           { offset: 0, rotate: lidFrom, easing: "ease-in" },
           { offset: SHUT, rotate: "y 0deg" },
@@ -380,19 +501,65 @@
           { offset: OUT, ...at.out, easing: "ease-out" },
           { offset: 1, ...at.slot },
         ], { duration: AWAY, fill: "forwards" });
-        going.onfinish = over;
         g.anims.push(going);
-        return CLEAR;
+        return going;
       },
-      // stop(true): as if played out (the smoke test); stop(false): dropped,
-      // the case straight back in its place
-      stop(done) {
-        if (!done || phase === "leave") return over();
-        if (phase === "wait") { halt(); start(); }
-        idle();
+      reset: () => {
+        box?.remove();
+        hooks.reset?.();
       },
-    };
+    });
   };
 
-  Object.assign(App.cases, { show, aside, arc, caseHTML, entryOf, standing, lying, discFlight });
+  // The show for figures that float a disc over their own picture (pic, with
+  // the .shelf-disc it hands over to): the case (k.mod, k.stored, k.ahead,
+  // k.spine: print the item's spine on the case's) comes out on DISC_T, the
+  // figure's disc gone meanwhile (scaled to nothing), and the disc flies in
+  // (discFlight()). k also takes empty()/full() for more of the figure's
+  // waiting state, play(g) for more of its part (returning the boxes the disc
+  // must keep clear of), part(host) (another part of the figure in the way, a
+  // box: the disc goes round its front), turn (deg: the frame the figure's
+  // disc stands in) and loop (a selector, in the host: what runs in step with
+  // the disc's loop).
+  const DISC_T = {
+    total: 1400,
+    out: 300, front: 600, // the case: out, then in front of the furniture
+    open: [600, 800], // the lid
+    disc: [800, 1350], // the disc's flight
+  };
+  const discShow = (ctx, k) => {
+    const { item } = ctx;
+    const { host, pic } = k;
+    const target = pic?.querySelector(".shelf-disc");
+    if (!host || !target) return null;
+    // (worked out once a show: the open case's place and the disc's way both
+    // keep clear of it)
+    let part;
+    const other = () => (part === undefined ? (part = k.part?.(host) || null) : part);
+    return show(ctx, {
+      host,
+      html: caseHTML(entryOf(item, pic), k.mod, k.spine ? item.innerHTML : ""),
+      T: DISC_T,
+      stored: k.stored,
+      ahead: k.ahead,
+      empty: () => { pic.style.scale = "0"; k.empty?.(); },
+      full: () => { pic.style.removeProperty("scale"); k.full?.(); },
+      clear: (C, half) => aside(C, half, figureBox(host, other())),
+      play: (g) => {
+        const boxes = k.play?.(g) || [];
+        const p = other();
+        discFlight(g, {
+          host, pic, target, turn: k.turn || 0,
+          boxes: p ? [...boxes, p] : boxes, around: !!p,
+          loop: (k.loop && host.querySelector(k.loop)) || pic,
+          from: DISC_T.disc[0], to: DISC_T.disc[1],
+        });
+      },
+    });
+  };
+
+  Object.assign(App.cases, {
+    stage, show, discShow, discFlight, arc, glide, vanish, aside, figureBox, boxOf, turnY,
+    caseHTML, itemArt, spineHTML, entryOf, standing, lying, swayStart, holdLoops, css, s, s3,
+  });
 })();

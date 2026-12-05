@@ -82,6 +82,15 @@
   const itemAt = (c, i) => (i >= c.start && i < c.start + c.items.length ? c.items[i - c.start] : null);
 
   const px = (el, prop) => parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0;
+  // How far an element is moved toward you (px): by its transform, or by its
+  // translate's z
+  const zOf = (el) => {
+    const t = getComputedStyle(el).transform;
+    return t && t !== "none" ? new DOMMatrix(t).m43 : 0;
+  };
+  const tzOf = (el) => parseFloat(getComputedStyle(el).translate.split(" ")[2]) || 0;
+  // The CSS animations running in an element and everything inside it
+  const cssLoops = (el) => el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
 
   // Everything in the furniture is sized from its width in px, --cw (depth
   // included, which % can't do): a share of the floor's width, kept up to date
@@ -151,9 +160,9 @@
     el.dataset.look = kind;
     el.setAttribute("aria-hidden", "true");
     floor.append(el);
-    const perRow = px(el, "--case-per-row");
-    if (!perRow) console.warn(`[shelf] case: unknown style "${style}" (no .shelf-case--${style} in shelf-case.css)`);
-    const holds = (perRow || 12) * (px(el, "--case-max-rows") || Infinity);
+    if (!px(el, "--case-per-row")) console.warn(`[shelf] case: unknown style "${style}" (no .shelf-case--${style} in shelf-case.css)`);
+    const perRow = px(el, "--case-per-row") || 12;
+    const holds = perRow * (px(el, "--case-max-rows") || Infinity);
     let start = 0;
     let shown = list;
     if (list.length > holds && view) {
@@ -161,10 +170,10 @@
       start = Math.floor((view.page * view.size) / span) * span;
       shown = list.slice(start, start + span);
     }
-    const rows = Math.max(px(el, "--case-min-rows") || 1, Math.ceil(shown.length / (perRow || 12)));
+    const rows = Math.max(px(el, "--case-min-rows") || 1, Math.ceil(shown.length / perRow));
     // (an empty list, e.g. a console with no games in yet: the full width,
     // shelves waiting to be filled, rather than a sliver one item wide)
-    const per = shown.length ? Math.ceil(shown.length / rows) : perRow || 12;
+    const per = shown.length ? Math.ceil(shown.length / rows) : perRow;
     const item = itemHTML(kind, stow, start);
     const long = shown !== list;
     // (each row knows its place from the top, --r, for styles whose shelves
@@ -333,8 +342,7 @@
     const b = offsetIn(item, cs);
     // (a shelf may stand back from the front, as the stand's upper tiers do:
     // its translateZ)
-    const rt = getComputedStyle(item.parentElement).transform;
-    const back = rt && rt !== "none" ? new DOMMatrix(rt).m43 : 0;
+    const back = zOf(item.parentElement);
     const slot = {
       x: cs.offsetLeft - cs.offsetWidth / 2 + b.x + item.offsetWidth / 2,
       y: cs.offsetTop + cs.offsetHeight - px(cs, "--case-in") + back,
@@ -586,5 +594,5 @@
     c?.loads.forEach((l) => l.stop(true));
   };
 
-  App.cases = { STOW, mount, pick, settle, px, offsetIn };
+  App.cases = { STOW, mount, pick, settle, px, offsetIn, zOf, tzOf, cssLoops };
 })();

@@ -86,12 +86,15 @@
   .shelf-book__turn { transform: rotateY(-26deg); }
 }
 
+/* The floating discs' size (the plain disc, the PS3's, the 360's), and what
+   sizes from it: the furniture behind the 360 stands back by it (shelf-case.css) */
+:root { --disc-size: clamp(84px, 13vw, 150px); }
 /* A game disc (floors with look: "disc"): the box art printed on the label side,
    the data side on the back, and five thin layers between them for an edge.
    Every face has the centre hole cut out with a mask; that's fine on the faces
    (leaves), never on the spinning box. --dd is the diameter. */
 .shelf-disc {
-  --dd: clamp(84px, 13vw, 150px); --disc-data: var(--disc-silver);
+  --dd: var(--disc-size); --disc-data: var(--disc-silver);
   display: block; width: var(--dd); height: var(--dd); transform-style: preserve-3d;
   animation: ps1-jitter 0.45s steps(1) infinite;
 }
@@ -564,7 +567,7 @@
    brings its back forward; on the left it swung it back, through the
    bookcase.) */
 .shelf-x360 {
-  --vd: clamp(84px, 13vw, 150px);
+  --vd: var(--disc-size);
   --v-tall: 1.15; --v-thin: 0.27; --v-deep: 0.45; --v-slot: 0.5; --v-sy: 0.56; --v-turn: -20deg;
   /* the console's left edge is 0.3 --vd right of the disc's middle, so of the
      swaying disc (up to 28deg) only the part from there out is ever over it,
@@ -708,11 +711,10 @@
    the PS3 case is built into when it comes out of the bookcase (case-disc.js,
    .shelf-dvdcase--ps3 in shelf-case.css). --pw is the disc's size. */
 .shelf-ps3 {
-  --pw: clamp(84px, 13vw, 150px);
+  --pw: var(--disc-size);
   position: relative; display: grid; place-items: center; transform-style: preserve-3d;
 }
 .shelf-ps3__pic { position: relative; display: grid; place-items: center; transform-style: preserve-3d; }
-.shelf-ps3 .shelf-disc { --dd: var(--pw); }
 /* A 90s CRT (look: "tv"): the cabinet box, the tube's narrower box behind it,
    rabbit ears on top. Every face is placed by the same rule: centred in the
    --tw x --th frame at size --fw x --fh, then turned and pushed out by its

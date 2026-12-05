@@ -28,62 +28,40 @@
    css/shelf-case.css (.shelf-dvdcase--jewel, --ps2, the rack). */
 (() => {
   const { esc } = App;
-  const { STOW, show, aside, caseHTML, entryOf, offsetIn, standing, lying, discFlight } = App.cases;
-
-  // The show's timeline, in ms
-  const T = {
-    total: 1400,
-    out: 300, front: 600, // the case: slid out, then up in front of the rack
-    open: [600, 800], // the lid
-    disc: [800, 1350], // the disc's flight
-  };
-
+  const { STOW, discShow, offsetIn, tzOf, standing, lying, spineHTML } = App.cases;
 
   // kind: { mod (the case's look), stored (its pose in the furniture), ahead?,
   // spine? (print the item's spine on the case's) }
   const playstation = (kind) => (ctx) => {
-    const { item, icon } = ctx;
-    const host = icon.querySelector(".shelf-ps1");
-    const pic = host?.querySelector(".shelf-ps1__pic");
-    const target = pic?.querySelector(".shelf-disc");
+    const host = ctx.icon.querySelector(".shelf-ps1");
     const lid = host?.querySelector(".shelf-ps1__lid");
-    if (!host || !target || !lid) return null;
+    if (!lid) return null;
     // The lid shut, as it is before a disc goes in (a degree up, so it doesn't
     // fight the drive under it for the same plane), and open (shelf-looks.css)
     const SHUT = "rotateX(1deg)";
     const OPEN = "rotateX(100deg)";
 
-    return show(ctx, {
-      // the figure's disc is gone until its own comes (scaled to nothing: see
-      // below), from the moment it's picked
-      empty: () => { pic.style.scale = "0"; lid.style.transform = SHUT; },
-      full: () => { pic.style.removeProperty("scale"); lid.style.removeProperty("transform"); },
+    return discShow(ctx, {
+      ...kind,
       host,
-      html: caseHTML(entryOf(item, pic), kind.mod, kind.spine ? item.innerHTML : ""),
-      T,
-      stored: kind.stored,
-      ahead: kind.ahead,
-      // On the back row the console stands right in front of the furniture: its box
-      // here (the disc over it, the console about as deep as it is wide)
-      clear: (C, half) => {
-        const w = host.offsetWidth;
-        const gap = w * 0.06;
-        aside(C, half, { l: -gap, r: w + gap, t: -gap, b: host.offsetHeight, z: w * 0.4 + gap });
-      },
+      pic: host.querySelector(".shelf-ps1__pic"),
+      // (the figure's disc is gone until its own comes, and the lid shut)
+      empty: () => { lid.style.transform = SHUT; },
+      full: () => lid.style.removeProperty("transform"),
       play: (g) => {
-        const { f } = g;
-        // What the disc (case-show.js discFlight()) must not touch: the console's body, and its lid standing open
-        // (hinged at its back edge, leaning back past upright: 100deg), each a
-        // little bigger all round for the console's turn on the tile. The lid's
-        // place is read off it, as the PS1's (the drive's size, in the middle)
-        // and the slim's (the right part of the top) differ; the top's local y
-        // runs from the back (-xd/2) to the front. The slim is also moved back
-        // a little (translate z).
+        const { f, T } = g;
+        // What the disc (discFlight()) must not touch: the console's body, and
+        // its lid standing open (hinged at its back edge, leaning back past
+        // upright: 100deg), each a little bigger all round for the console's
+        // turn on the tile. The lid's place is read off it, as the PS1's (the
+        // drive's size, in the middle) and the slim's (the right part of the
+        // top) differ; the top's local y runs from the back (-xd/2) to the
+        // front. The slim is also moved back a little (translate z).
         const con = host.querySelector(".shelf-ps1__console");
         const cp = offsetIn(con, host);
         const xw = con.offsetWidth;
         const xd = xw * (parseFloat(getComputedStyle(host).getPropertyValue("--x-deep")) || 0.7);
-        const cz = parseFloat(getComputedStyle(con).translate.split(" ")[2]) || 0;
+        const cz = tzOf(con);
         const pad = xw * 0.15;
         const ll = cp.x + lid.offsetLeft;
         const lr = ll + lid.offsetWidth;
@@ -104,15 +82,12 @@
           { offset: f(lidTo), transform: OPEN },
           { offset: 1, transform: OPEN },
         ], { duration: T.total, fill: "forwards" }));
-        const boxes = [
+        return [
           { l: ll - pad, r: lr + pad, t: cp.y - lh - pad, b: cp.y, z0: hz - lean - pad, z1: hz + lh + pad,
             until: lowUntil * lowUntil * (3 - 2 * lowUntil) },
           { l: cp.x - pad, r: cp.x + xw + pad, t: cp.y, b: cp.y + con.offsetHeight, z0: cz - xd / 2 - pad, z1: cz + xd / 2 + pad },
           { l: ll - pad, r: lr + pad, t: cp.y - lh, b: cp.y, z0: hz - lean - pad, z1: hz + pad },
         ];
-        // (the figure's disc is gone until it lands, and its loop starts over then)
-        discFlight(g, { host, pic, target, boxes, from: D0, to: LAND });
-        return {};
       },
     });
   };
@@ -133,11 +108,8 @@
   STOW.ps2 = {
     // a PS2 case's spine, as printed (NA, standing): the PS logo on a white
     // square at the top, "PlayStation 2" down the black band under it, then
-    // the game's own strip (here the cover's art, darkened) with its title,
-    // and the product code at the foot
-    item: (e) => `<span class="shelf-case__logo"></span><span class="shelf-case__brand">PlayStation<sub>2</sub></span>` +
-      (e.image ? `<img class="shelf-case__art" src="${esc(e.image)}" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" loading="lazy" />` : "") +
-      `<span class="shelf-case__title">${esc(e.title || "?")}</span><span class="shelf-case__code"></span>`,
+    // the game's own strip with its title, and the product code at the foot
+    item: spineHTML("PlayStation<sub>2</sub>"),
     load: playstation({
       mod: "ps2",
       spine: true,

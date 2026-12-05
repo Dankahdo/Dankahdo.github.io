@@ -259,16 +259,20 @@
   transform: translateZ(calc(var(--kd) / -2 + 1.5px));
 }
 /* Picked away from (case-show.js): the figure goes with its tile while its case
-   goes home. A figure whose parts set their own visibility (a picture/score
-   swap) needs more: the floating discs are scaled to nothing. */
+   goes home. (A figure whose parts set their own visibility, a picture/score
+   swap, is put back in its waiting state by the show too: its floating disc
+   scaled to nothing.) What goes home stays visible: the case here, the SNES
+   cart by its own rule (.shelf-snes__fly). */
 .shelf-pop .is-away { visibility: hidden; }
-.shelf-pop .is-away :is(.shelf-dvdcase, .shelf-snes__fly) { visibility: visible; }
+.shelf-pop .is-away .shelf-dvdcase { visibility: visible; }
 .shelf-pop:has(.is-away) :is(.shelf-pop__tag, .shelf-pop__name) { visibility: hidden; }
-.shelf-ps1.is-away .shelf-ps1__pic, .shelf-x360.is-away .shelf-x360__pic, .shelf-ps3.is-away .shelf-ps3__pic { scale: 0; }
 /* A PS1 jewel case (case-ps1.js), built into the PS1 figure: square-ish
    (142 x 125 mm, 10 thick), a black tray with the hub, the clear lid over the
    insert, the black disc */
-.shelf-dvdcase--jewel { --kw: calc(var(--xw) * 0.95); --kh: calc(var(--kw) * 0.88); --kd: calc(var(--kw) * 0.075); }
+.shelf-dvdcase--jewel {
+  --kw: calc(var(--xw) * 0.95); --kh: calc(var(--kw) * 0.88); --kd: calc(var(--kw) * 0.075);
+  --clear: var(--jewel-clear-rgb); --clear-rim: 0.5;
+}
 .shelf-dvdcase--jewel .shelf-dvdcase__face { background: linear-gradient(90deg, var(--jewel-tray-hi), var(--jewel-tray) 30%); }
 .shelf-dvdcase--jewel .shelf-dvdcase__inside {
   background: radial-gradient(circle, var(--jewel-tray-hi) 0 9%, var(--jewel-tray) 9.5% 46%, var(--jewel-tray-hi) 47% 48%, var(--jewel-tray) 48.5%);
@@ -277,11 +281,12 @@
 .shelf-dvdcase--jewel :is(.shelf-dvdcase__edge--r, .shelf-dvdcase__edge--t, .shelf-dvdcase__edge--b) {
   background: linear-gradient(90deg, rgb(var(--jewel-clear-rgb) / 0.5), rgb(var(--jewel-clear-rgb) / 0.25));
 }
-/* the clear lid: a sheen over the insert */
-.shelf-dvdcase--jewel :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+/* the clear lid (the jewel case's, the DS case's: --clear, its rim's
+   strength --clear-rim): a sheen over the insert */
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ds) :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.4), transparent 35%, rgb(var(--jewel-clear-rgb) / 0.12) 60%, transparent 75%);
-  box-shadow: inset 0 0 0 1px rgb(var(--jewel-clear-rgb) / 0.5);
+  background: linear-gradient(135deg, rgb(var(--clear) / 0.4), transparent 35%, rgb(var(--clear) / 0.12) 60%, transparent 75%);
+  box-shadow: inset 0 0 0 1px rgb(var(--clear) / var(--clear-rim));
 }
 .shelf-dvdcase--jewel :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining) img { inset: 2%; width: 96%; height: 96%; }
 /* its disc (and the PS2 case's) drawn like the one floating over the console
@@ -330,7 +335,8 @@
   position: absolute; left: 3%; top: 24%; width: 12%; height: 52%; border-radius: 1px;
   background: var(--ps1-spine-logo);
 }
-.shelf-case__item--ps1 .shelf-case__title {
+/* (the rack's spines' title: the PS1's, the DS's below) */
+:is(.shelf-case__item--ps1, .shelf-case__item--ds) .shelf-case__title {
   position: absolute; left: 18%; right: 6%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
   overflow: hidden; white-space: nowrap;
   font-family: var(--font-ui); font-size: calc(var(--cw) * 0.024); line-height: 1;
@@ -356,17 +362,15 @@
   background: var(--ds-spine-ink); color: var(--ds-spine);
   font-family: var(--font-ui); font-size: calc(var(--cw) * 0.02); line-height: 1; font-style: italic;
 }
-.shelf-case__item--ds .shelf-case__title {
-  position: absolute; left: 17%; right: 5%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; white-space: nowrap;
-  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.024); line-height: 1;
-  letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-spine-ink);
-}
+.shelf-case__item--ds .shelf-case__title { left: 17%; right: 5%; color: var(--ds-spine-ink); }
 /* The DS case that comes out (case-ds.js), built into the DS figure (from its
    --dw): clear grey plastic, a little taller than wide, the white spine, the
    game card lying on the tray in the middle, drawn like the figure's own
    (.shelf-ds__card in shelf-looks.css) at its size, as it goes into the DS */
-.shelf-dvdcase--ds { --kw: calc(var(--dw) * 0.8); --kh: calc(var(--kw) * 1.1); --kd: calc(var(--kw) * 0.11); }
+.shelf-dvdcase--ds {
+  --kw: calc(var(--dw) * 0.8); --kh: calc(var(--kw) * 1.1); --kd: calc(var(--kw) * 0.11);
+  --clear: var(--ds-clear-rgb); --clear-rim: 0.6;
+}
 .shelf-dvdcase--ds .shelf-dvdcase__face { background: linear-gradient(90deg, var(--ds-case-hi), var(--ds-case) 30%); }
 .shelf-dvdcase--ds .shelf-dvdcase__inside {
   /* the card's recess in the middle of the tray */
@@ -376,11 +380,6 @@
     var(--ds-case);
 }
 .shelf-dvdcase--ds .shelf-dvdcase__spine { background: linear-gradient(90deg, var(--ds-spine-hi), var(--ds-spine)); }
-.shelf-dvdcase--ds :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgb(var(--ds-clear-rgb) / 0.4), transparent 35%, rgb(var(--ds-clear-rgb) / 0.12) 60%, transparent 75%);
-  box-shadow: inset 0 0 0 1px rgb(var(--ds-clear-rgb) / 0.6);
-}
 .shelf-dvdcase--ds .shelf-dvdcase__disc {
   --gw: calc(var(--dw) * 0.25); --gh: calc(var(--dw) * 0.26);
   left: calc((var(--kw) - var(--gw)) / 2); top: calc((var(--kh) - var(--gh)) / 2); width: var(--gw); height: var(--gh);
@@ -463,7 +462,8 @@
 }
 /* its spine printed like the shelf's (above), sized from its thickness */
 .shelf-dvdcase--ps2 .shelf-dvdcase__spine { font-size: var(--kd); background: var(--ps2-case); }
-.shelf-dvdcase--ps2 :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+/* (the keep cases' clear sleeve: the PS2's, the 360's and PS3's below) */
+:is(.shelf-dvdcase--ps2, .shelf-dvdcase--x360, .shelf-dvdcase--ps3) :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.22), transparent 30%, rgb(var(--jewel-clear-rgb) / 0.08) 60%, transparent 75%);
 }
@@ -481,12 +481,12 @@
   --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
   --case-slot: calc(var(--cw) * 0.048 + 1px);
   /* The console on a back-row tile reaches about 0.53 x its disc's size (--vd
-     in shelf-looks.css, repeated here; with its --v-x, --v-z, --v-deep and
+     = --disc-size in shelf-looks.css; with its --v-x, --v-z, --v-deep and
      turn) behind the tile's middle, and the bookcase normally stands ~128px
      behind it: not enough room left to pull a case (about the bookcase's
      depth) out of a shelf right behind it. It stands back a little more for
      that (further back, its top goes under the toolbar). */
-  --case-setback: max(0px, calc(clamp(84px, 13vw, 150px) * 1.08 - 128px));
+  --case-setback: max(0px, calc(var(--disc-size) * 1.08 - 128px));
 }
 .shelf-case[data-look="ps3"] {
   --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
@@ -521,7 +521,6 @@
     linear-gradient(-45deg, transparent 42%, var(--sp-band) 42% 58%, transparent 58%),
     radial-gradient(circle at 38% 32%, var(--sp-ink), var(--x360-chrome) 70%);
 }
-:is(.shelf-case__item--ps3, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__logo { display: none; }
 :is(.shelf-case__item--x360, .shelf-case__item--ps3, .shelf-dvdcase--x360 .shelf-dvdcase__spine, .shelf-dvdcase--ps3 .shelf-dvdcase__spine) .shelf-case__brand {
   position: absolute; left: 0; right: 0; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center;
   overflow: hidden; white-space: nowrap; line-height: 1; color: var(--sp-ink);
@@ -555,19 +554,12 @@
    from its disc's --pw, a dark tray under a clear lid (the jewel case's sheen) */
 .shelf-dvdcase--x360 { --kw: calc(var(--vd) * 0.85); --kh: calc(var(--kw) * 1.41); --kd: calc(var(--kw) * 0.1); }
 .shelf-dvdcase--ps3 { --kw: calc(var(--pw) * 0.85); --kh: calc(var(--kw) * 1.27); --kd: calc(var(--kw) * 0.09); }
-:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__face { background: linear-gradient(90deg, var(--sp-case-hi), var(--sp-case) 30%); }
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__face:not(.shelf-dvdcase__spine) { background: linear-gradient(90deg, var(--sp-case-hi), var(--sp-case) 30%); }
 :is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__inside {
   background: radial-gradient(circle, var(--sp-case-hi) 0 7%, var(--sp-case) 7.5%);
 }
 /* its spine printed like the shelf's (above), sized from its thickness */
-:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__spine {
-  font-size: var(--kd);
-  background: linear-gradient(180deg, var(--sp-band) 0 var(--sp-band-h), var(--sp-case) var(--sp-band-h));
-}
-:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.22), transparent 30%, rgb(var(--jewel-clear-rgb) / 0.08) 60%, transparent 75%);
-}
+:is(.shelf-dvdcase--x360, .shelf-dvdcase--ps3) .shelf-dvdcase__spine { font-size: var(--kd); }
 .shelf-dvdcase--ps3 :is(.shelf-dvdcase__edge--r, .shelf-dvdcase__edge--t, .shelf-dvdcase__edge--b) {
   background: linear-gradient(90deg, rgb(var(--jewel-clear-rgb) / 0.45), rgb(var(--jewel-clear-rgb) / 0.2));
 }
@@ -589,8 +581,10 @@
 }
 .shelf-case--stand .shelf-case__top, .shelf-case--stand::after { display: none; }
 .shelf-case--stand .shelf-case__row {
+  /* (how far this tier stands back: a step for each tier in front of it) */
+  --back: calc((var(--rows) - 1 - var(--r, 0)) * var(--step));
   justify-content: center;
-  transform: translateZ(calc((var(--rows) - 1 - var(--r, 0)) * var(--step) * -1));
+  transform: translateZ(calc(var(--back) * -1));
 }
 /* the lip and, under it, the riser down to the tier below (the bottom tier
    has only its lip): ribbed like printed plastic */
@@ -603,7 +597,7 @@
 .shelf-case--stand .shelf-case__row:last-child::before { bottom: 0; height: var(--lip); }
 /* the tread runs back to the back panel */
 .shelf-case--stand .shelf-case__row::after {
-  height: calc(var(--case-d) - (var(--rows) - 1 - var(--r, 0)) * var(--step));
+  height: calc(var(--case-d) - var(--back));
   background: linear-gradient(0deg, var(--case-c), var(--case-c-lo));
 }
 /* The sides, stepped: one block per tier, from its front back to the back

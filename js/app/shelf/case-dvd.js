@@ -22,7 +22,7 @@
    (.shelf-dvdcase) and css/shelf-looks.css (drawer, discs, screen). */
 (() => {
   const { esc } = App;
-  const { STOW, px, show, aside, arc, caseHTML, entryOf } = App.cases;
+  const { STOW, px, show, aside, arc, glide, vanish, caseHTML, itemArt, entryOf, s } = App.cases;
 
   // The show's timeline, in ms
   const T = {
@@ -79,7 +79,7 @@
         aside(C, half, { l: -tw * 0.04 - gap, r: tw * 1.04 + gap, t: -tv.offsetHeight * 0.75, b: tv.offsetHeight + tw * 0.16, z: px(tv, "--dvd-front-z") + gap });
       },
       play: (g) => {
-        const { f, C, local, s, disc } = g;
+        const { f, C, local, disc } = g;
         const td2 = front0(); // the TV's front
         const tw = tv.offsetWidth;
         const th = tv.offsetHeight;
@@ -125,18 +125,13 @@
         // One smooth flight along it: keyframes along the arc, eased as a whole
         // (smoothstep), the size and the tip going with it
         const [D0, LAND] = T.disc;
-        const N = 12;
-        const keys = [{ offset: 0, translate: "0 0 0", rotate: "x 0deg", scale: "1", visibility: "visible" }];
-        for (let k = 0; k <= N; k++) {
-          const u = k / N;
-          const t = u * u * (3 - 2 * u);
-          keys.push({
-            offset: f(D0 + (LAND - D0) * u), translate: local(way(t)), rotate: `x ${(90 * tilt(t)).toFixed(1)}deg`,
+        const keys = vanish([
+          { offset: 0, translate: "0 0 0", rotate: "x 0deg", scale: "1", visibility: "visible" },
+          ...glide(f, D0, LAND, (t) => ({
+            translate: local(way(t)), rotate: `x ${(90 * tilt(t)).toFixed(1)}deg`,
             scale: s(1 + (big - 1) * Math.min(1, t / TIP)), visibility: "visible",
-          });
-        }
-        const end = keys[keys.length - 1];
-        keys.push({ ...end, offset: f(LAND) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
+          }), 12),
+        ], f, LAND);
         g.anims.push(disc.animate(keys, { duration: T.total, fill: "forwards" }));
         g.anims.push(deckDisc.animate([
           { offset: 0, visibility: "hidden" },
@@ -174,9 +169,7 @@
 
   STOW.tv = {
     // a DVD case's spine: black plastic round the insert's strip, the title down it
-    item: (e) => (e.image
-      ? `<img class="shelf-case__art" src="${esc(e.image)}" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" loading="lazy" />`
-      : "") + `<span class="shelf-case__title">${esc(e.title || "?")}</span>`,
+    item: (e) => `${itemArt(e)}<span class="shelf-case__title">${esc(e.title || "?")}</span>`,
     load,
   };
 })();

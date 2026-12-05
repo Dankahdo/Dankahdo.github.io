@@ -19,7 +19,7 @@
    .shelf-dvdcase--ds). */
 (() => {
   const { esc } = App;
-  const { STOW, show, aside, caseHTML, entryOf, arc, lying } = App.cases;
+  const { STOW, show, caseHTML, entryOf, arc, glide, vanish, boxOf, lying, holdLoops, tzOf, zOf, s } = App.cases;
 
   // The show's timeline, in ms
   const T = {
@@ -35,6 +35,20 @@
   const WAIT = 0.59;
   const GO = 0.78;
 
+  // A point [x, y, z] in an element's box through its transform (about its
+  // transform-origin), into its parent's frame; the element's computed
+  // transform and origin read once
+  const through = (el) => {
+    const cs = getComputedStyle(el);
+    const o = cs.transformOrigin.split(" ").map(parseFloat);
+    while (o.length < 3) o.push(0);
+    const m = new DOMMatrix(cs.transform);
+    return (p) => {
+      const q = m.transformPoint(new DOMPoint(p[0] - o[0], p[1] - o[1], p[2] - o[2]));
+      return [q.x + o[0], q.y + o[1], q.z + o[2]];
+    };
+  };
+
   const ds = (ctx) => {
     const { item, icon } = ctx;
     const host = icon.querySelector(".shelf-ds");
@@ -43,48 +57,28 @@
     const base = host?.querySelector(".shelf-ds__base");
     const card = base?.querySelector(".shelf-ds__card");
     if (!host || !turn || !flip || !card) return null;
-
-    const loops = () => host.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
-    const at = (a, share) => { a.currentTime = a.effect.getTiming().duration * share; };
-    // The DS goes on from where it lies down (only once: the card's landing and the
-    // show's end both call it)
-    let held = false;
-    const wake = () => {
-      if (!held) return;
-      held = false;
-      loops().forEach((a) => { at(a, GO); a.play(); });
-    };
+    // The DS standing shut until its card is in, from the moment it's picked;
+    // then it goes on from where it lies down
+    const loops = holdLoops(host, WAIT, GO);
 
     return show(ctx, {
-      // the DS standing shut until its card is in, from the moment it's picked
-      empty: () => { held = true; loops().forEach((a) => { a.pause(); at(a, WAIT); }); },
-      full: wake,
+      empty: loops.hold,
+      full: loops.wake,
       host,
       html: caseHTML(entryOf(item, host), "ds"),
       T,
       stored: lying,
       // (the rack is as deep as a case: just clear of it)
       ahead: 0.15,
-      // On the back row the DS lies right in front of the rack: its box here
-      clear: (C, half) => {
-        const w = host.offsetWidth;
-        const gap = w * 0.06;
-        aside(C, half, { l: -gap, r: w + gap, t: -gap, b: host.offsetHeight, z: w * 0.4 + gap });
-      },
       play: (g) => {
-        const { f, local, disc, sF, C, s } = g;
+        const { f, local, disc, sF, C } = g;
         // The DS as it waits (held, so its computed transforms are that
         // moment's): a point in the flip's box (its bottom half's frame: the
-        // half is a slab at its foot) through the flip and the turn, each about
-        // its own origin, into the host's frame (the turn fills the host)
-        const through = (el, p) => {
-          const cs = getComputedStyle(el);
-          const o = cs.transformOrigin.split(" ").map(parseFloat);
-          while (o.length < 3) o.push(0);
-          const q = new DOMMatrix(cs.transform).transformPoint(new DOMPoint(p[0] - o[0], p[1] - o[1], p[2] - o[2]));
-          return [q.x + o[0], q.y + o[1], q.z + o[2]];
-        };
-        const placed = (p) => through(turn, through(flip, p));
+        // half is a slab at its foot) through the flip and the turn into the
+        // host's frame (the turn fills the host)
+        const byFlip = through(flip);
+        const byTurn = through(turn);
+        const placed = (p) => byTurn(byFlip(p));
         const M = new DOMMatrix(getComputedStyle(turn).transform);
         const ang = (Math.atan2(M.m31, M.m11) * 180) / Math.PI;
         // The card's place in the slot (its middle; its translate z is how far
@@ -95,52 +89,36 @@
         const dd = base.querySelector(".shelf-ds__top").offsetHeight;
         const cx = base.offsetLeft + card.offsetLeft + cw / 2;
         const cy = base.offsetTop + card.offsetTop + ch / 2;
-        const inZ = parseFloat(getComputedStyle(card).translate.split(" ")[2]) || 0;
-        const into = placed([cx, cy, inZ]);
+        const into = placed([cx, cy, tzOf(card)]);
         const over = placed([cx, cy, -dd / 2 - ch * 0.8]);
 
         // What it mustn't fly through: the DS standing shut (both halves: its
         // corners through the flip and the turn), a little bigger all round
         const bw = base.offsetWidth;
         const bt = base.offsetHeight;
-        const pad = bw * 0.03;
         const pts = [];
         for (const x of [0, bw]) for (const y of [base.offsetTop - bt, base.offsetTop + bt]) for (const z of [-dd / 2, dd / 2]) pts.push(placed([x, y, z]));
-        const lo = (k) => Math.min(...pts.map((q) => q[k])) - pad;
-        const hi = (k) => Math.max(...pts.map((q) => q[k])) + pad;
-        const boxes = [{ l: lo(0), r: hi(0), t: lo(1), b: hi(1), z0: lo(2), z1: hi(2) }];
+        const boxes = [boxOf(pts, bw * 0.03)];
 
         // Its size: drawn in the case at full size, the case at sF
-        const big = 1 / sF;
-        const grow = (t) => 1 + (big - 1) * t;
+        const grow = (t) => 1 + (1 / sF - 1) * t;
         // its half sizes in the host's frame (it stays upright, facing you, as
         // the standing DS's card does: as deep as it's wide while it turns)
         const half = (t) => { const k = sF * grow(t); return [(cw / 2) * k, (ch / 2) * k, (cw / 2) * k * Math.abs(Math.sin((ang * t * Math.PI) / 180)) + 1]; };
         const way = arc(C, over, half, boxes, host.offsetWidth);
         // (its place in the case is a little in front of the tray)
-        const dt = getComputedStyle(disc).transform;
-        const z0 = dt && dt !== "none" ? new DOMMatrix(dt).m43 : 0;
+        const z0 = zOf(disc);
         const pose = (t, q) => ({
           translate: local(q), rotate: `y ${(ang * t).toFixed(1)}deg`, scale: s(grow(t)),
           transform: `translateZ(${z0.toFixed(1)}px)`, visibility: "visible",
         });
-        const [F0, F1] = T.card;
-        const keys = [{ offset: 0, ...pose(0, C) }];
-        const N = 10;
-        for (let k = 0; k <= N; k++) {
-          const u = k / N;
-          const t = u * u * (3 - 2 * u);
-          keys.push({ offset: f(F0 + (F1 - F0) * u), ...pose(t, way(t)) });
-        }
+        const keys = [{ offset: 0, ...pose(0, C) }, ...glide(f, T.card[0], T.card[1], (t) => pose(t, way(t)))];
         // ...and down into the slot, with a click at the bottom
         keys[keys.length - 1].easing = "cubic-bezier(0.5, 0, 0.75, 0.6)";
         keys.push({ offset: f(T.slot), ...pose(1, into) });
-        const end = keys[keys.length - 1];
-        keys.push({ ...end, offset: f(T.slot) + 0.001, visibility: "hidden" }, { ...end, offset: 1, visibility: "hidden" });
-        g.anims.push(disc.animate(keys, { duration: T.total, fill: "forwards" }));
+        g.anims.push(disc.animate(vanish(keys, f, T.slot), { duration: T.total, fill: "forwards" }));
         // in: the DS lies down, opens and carries on
-        g.steps.push([T.slot, wake]);
-        return {};
+        g.steps.push([T.slot, loops.wake]);
       },
     });
   };
