@@ -509,20 +509,21 @@
   // furniture for it (a STOW entry with load(), e.g. the anime floor's DVD
   // cases, case-dvd.js) runs its own show: load(ctx) starts it and returns
   // { leave(), stop(done) }. leave() is called when another entry is picked (it
-  // puts its item away in its own time; without it, stop(false)); stop(true)
+  // puts its item away in its own time, and returns how long the next one should
+  // hold back so they don't cross; without it, stop(false)); stop(true)
   // brings it at once to where it rests while picked, or home if it was
   // leaving (settle); stop(false) drops it and puts its item straight back. It
   // calls ctx.done() when its item is home again.
   const prop = (c, prev, i, tile) => {
     const old = prev >= 0 && c.loads.get(prev);
-    if (old) (old.leave ? old.leave() : old.stop(false));
+    const clear = old ? (old.leave ? old.leave() || 0 : old.stop(false) || 0) : 0;
     // picked again while it's being put away: home first, then out again
     c.loads.get(i)?.stop(true);
     const item = itemAt(c, i);
     const icon = tile?.querySelector(".shelf-pop__icon");
     if (!item || !icon || App.reduceMotion()) return;
     const show = c.stow.load({
-      item, tile, icon, wait: still(c),
+      item, tile, icon, wait: Math.max(still(c), clear),
       places: (lift) => places(c, item, tile, icon, lift),
       lean: (el, lift) => lean(el, tile, lift),
       done: () => {

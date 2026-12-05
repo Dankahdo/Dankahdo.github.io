@@ -129,8 +129,8 @@ window.SITE = {
       // js/data/games.js (see tools/games-import.ps1). Each console shows its
       // badge as a 3D block until it gets an image.
       children: [
-        { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1", look: "ps1" },
-        { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2", look: "ps2" },
+        { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1", look: "ps1", case: "rack" },
+        { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2", look: "ps2", case: "wood" },
         { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3", look: "disc" },
         { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "x360" },
         { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES", look: "snes" },

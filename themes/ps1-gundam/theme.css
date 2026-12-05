@@ -120,6 +120,25 @@
   --disc-silver: #c9ccd6;         /* game discs on the pop-out: data side, edge, hub, sheen */
   --disc-silver-lo: #7d8191;
   --disc-black: #15131c;          /* PS1 discs */
+  --jewel-tray: #111116;          /* PS1 jewel cases (shelf-case.css): the black tray, the clear plastic */
+  --jewel-tray-hi: #2c2c34;
+  --jewel-clear-rgb: 205 215 235;
+  --ps1-spine: #0c0c10;           /* their spines: black strip, logo block */
+  --ps1-spine-hi: #2a2a31;
+  --ps1-spine-logo: #dcdcdc;
+  --ps2-case: #121216;            /* PS2 cases (shelf-case.css): black plastic, its sheen; the spine's top band and logo */
+  --ps2-case-hi: #34343e;
+  --ps2-spine-logo: #f2f2f2;
+  --ps2-spine-print: #c8c8cc;
+  --ps-logo-red: #e3242b;         /* the PlayStation logo's colours (PS2 spines) */
+  --ps-logo-yellow: #f5c400;
+  --ps-logo-blue: #2a6fd6;
+  --ps-logo-green: #1fa35c;
+  --rack: #1c1c23;                /* the PS1 floor's CD rack (case: "rack") */
+  --rack-hi: #383843;
+  --rack-lo: #0b0b0f;
+  --rack-back: #0a0a0d;
+  --rack-back-hi: #17171d;
   --disc-blue: #2a3f9e;           /* PS2 discs */
   --disc-sheen-1-rgb: 255 120 200;
   --disc-sheen-2-rgb: 120 230 255;

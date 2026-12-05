@@ -257,10 +257,162 @@
   position: absolute; left: calc((var(--kw) - var(--tw) * 0.3) / 2); top: calc((var(--kh) - var(--tw) * 0.3) / 2); width: calc(var(--tw) * 0.3);
   transform: translateZ(calc(var(--kd) / -2 + 1.5px));
 }
-/* Picked away from: the TV goes with its tile while its case goes home */
-.shelf-tv.is-away { visibility: hidden; }
-.shelf-tv.is-away .shelf-dvdcase { visibility: visible; }
-.shelf-pop:has(.shelf-tv.is-away) :is(.shelf-pop__tag, .shelf-pop__name) { visibility: hidden; }
+/* Picked away from (case-show.js): the figure goes with its tile while its case
+   goes home. A figure whose parts set their own visibility (a picture/score
+   swap) needs more: the PS1's floating disc is scaled to nothing. */
+.shelf-pop .is-away { visibility: hidden; }
+.shelf-pop .is-away .shelf-dvdcase { visibility: visible; }
+.shelf-pop:has(.is-away) :is(.shelf-pop__tag, .shelf-pop__name) { visibility: hidden; }
+.shelf-ps1.is-away .shelf-ps1__pic { scale: 0; }
+/* A PS1 jewel case (case-ps1.js), built into the PS1 figure: square-ish
+   (142 x 125 mm, 10 thick), a black tray with the hub, the clear lid over the
+   insert, the black disc */
+.shelf-dvdcase--jewel { --kw: calc(var(--xw) * 0.95); --kh: calc(var(--kw) * 0.88); --kd: calc(var(--kw) * 0.075); }
+.shelf-dvdcase--jewel .shelf-dvdcase__face { background: linear-gradient(90deg, var(--jewel-tray-hi), var(--jewel-tray) 30%); }
+.shelf-dvdcase--jewel .shelf-dvdcase__inside {
+  background: radial-gradient(circle, var(--jewel-tray-hi) 0 9%, var(--jewel-tray) 9.5% 46%, var(--jewel-tray-hi) 47% 48%, var(--jewel-tray) 48.5%);
+}
+.shelf-dvdcase--jewel .shelf-dvdcase__spine { background: linear-gradient(90deg, var(--ps1-spine-hi), var(--ps1-spine)); }
+.shelf-dvdcase--jewel :is(.shelf-dvdcase__edge--r, .shelf-dvdcase__edge--t, .shelf-dvdcase__edge--b) {
+  background: linear-gradient(90deg, rgb(var(--jewel-clear-rgb) / 0.5), rgb(var(--jewel-clear-rgb) / 0.25));
+}
+/* the clear lid: a sheen over the insert */
+.shelf-dvdcase--jewel :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.4), transparent 35%, rgb(var(--jewel-clear-rgb) / 0.12) 60%, transparent 75%);
+  box-shadow: inset 0 0 0 1px rgb(var(--jewel-clear-rgb) / 0.5);
+}
+.shelf-dvdcase--jewel :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining) img { inset: 2%; width: 96%; height: 96%; }
+/* its disc (and the PS2 case's) drawn like the one floating over the console
+   (.shelf-disc__front in shelf-looks.css), which takes over from it: the print
+   almost to the edge inside a thin silver rim, and the clear hub */
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvdcase__disc {
+  left: calc(var(--kw) * 0.075); top: calc((var(--kh) - var(--kw) * 0.85) / 2); width: calc(var(--kw) * 0.85);
+  background: radial-gradient(circle, transparent 0 7%, var(--disc-silver) 7.6%);
+}
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvd__label {
+  inset: 3%; width: 94%; height: 94%;
+  mask: radial-gradient(circle, transparent 0 7.4%, var(--c-ink) 8%);
+}
+:is(.shelf-dvdcase--jewel, .shelf-dvdcase--ps2) .shelf-dvdcase__disc::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle,
+    transparent 0 7%, rgb(var(--disc-hub-rgb) / 0.9) 7.5% 9%, rgb(var(--disc-hub-rgb) / 0.35) 9.5% 17%,
+    rgb(var(--disc-hub-rgb) / 0.75) 17.5% 18.5%, transparent 19%);
+}
+/* "rack": a CD tower for jewel cases: slim dark sides and back, no boards,
+   the cases stacked one on another, one a shelf; it holds 20 (two pages of
+   the floor) and shows a longer list a stretch at a time */
+.shelf-case--rack {
+  --case-share: 0.2; --case-per-row: 1; --case-min-rows: 1; --case-max-rows: 20;
+  --frame: calc(var(--cw) * 0.014); --board: 0px;
+  --case-c: var(--rack); --case-c-hi: var(--rack-hi); --case-c-lo: var(--rack-lo);
+  --case-bk: var(--rack-back); --case-bk-hi: var(--rack-back-hi);
+}
+.shelf-case--rack .shelf-case__row { padding: 0 calc(var(--cw) * 0.006); }
+.shelf-case--rack .shelf-case__row::before, .shelf-case--rack .shelf-case__row::after { display: none; }
+
+/* look "ps1": jewel cases lying in a stack, spines out (142 mm across, 125
+   deep, 10 thick): a black strip with the PlayStation logo block at its left
+   end and the title along it. The figure doesn't fly: a case does
+   (case-ps1.js, .shelf-dvdcase--jewel above). */
+.shelf-case[data-look="ps1"] {
+  --case-deep: 0.46; --case-row: 0.042; --case-sit: 0.02;
+  --case-slot: calc(var(--cw) * 0.5);
+}
+.shelf-case__item--ps1 {
+  width: 100%; height: 100%; border-radius: 1px;
+  background: linear-gradient(180deg, var(--ps1-spine-hi), var(--ps1-spine) 45%);
+  box-shadow: inset 0 0 0 1px rgb(var(--jewel-clear-rgb) / 0.3);
+}
+.shelf-case__item--ps1 .shelf-case__logo {
+  position: absolute; left: 3%; top: 24%; width: 12%; height: 52%; border-radius: 1px;
+  background: var(--ps1-spine-logo);
+}
+.shelf-case__item--ps1 .shelf-case__title {
+  position: absolute; left: 18%; right: 6%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap;
+  font-family: var(--font-ui); font-size: calc(var(--cw) * 0.024); line-height: 1;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+}
+
+/* look "ps2": PS2 cases standing, spines out (DVD-size keep cases, 190 x 135
+   x 14 mm), printed like real ones (below). The figure doesn't fly: a case does (case-ps1.js, the same
+   show as the PS1's, .shelf-dvdcase--ps2 below). */
+.shelf-case[data-look="ps2"] {
+  --case-deep: 0.22; --case-row: 0.3; --case-sit: 0.1;
+  --case-slot: calc(var(--cw) * 0.048 + 1px);
+}
+.shelf-case__item--ps2 {
+  width: calc(var(--cw) * 0.048); max-width: calc(var(--cw) * 0.06); height: 92%; border-radius: 1px;
+  /* everything on the spine is sized from its width (em), so the case's own
+     spine (.shelf-dvdcase--ps2 below) prints the same thing at its size */
+  font-size: calc(var(--cw) * 0.048);
+}
+/* The printed spine, on the shelf's items and on the case that comes out. A
+   real one (14 x 190 mm): the logo square at the top, "PlayStation 2" down the
+   black band to about a fifth of the way, a thin rule, the game's strip, the
+   code block at the foot, all under the clear sleeve (a sheen down one edge). */
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) {
+  background: var(--ps2-case);
+  box-shadow: inset 0 0 0 1px var(--ps2-case-hi), inset 0.12em 0 0.1em rgb(var(--jewel-clear-rgb) / 0.18);
+}
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__logo {
+  /* the PS logo, very roughly: the red P upright, the yellow, blue and green S
+     lying behind it, on white */
+  position: absolute; left: 14%; top: 0.18em; width: 72%; aspect-ratio: 1; border-radius: 1px;
+  background:
+    linear-gradient(var(--ps-logo-red), var(--ps-logo-red)) 36% 28% / 18% 52% no-repeat,
+    linear-gradient(var(--ps-logo-yellow), var(--ps-logo-yellow)) 64% 46% / 30% 12% no-repeat,
+    linear-gradient(var(--ps-logo-blue), var(--ps-logo-blue)) 70% 62% / 36% 12% no-repeat,
+    linear-gradient(var(--ps-logo-green), var(--ps-logo-green)) 60% 76% / 30% 10% no-repeat,
+    var(--ps2-spine-logo);
+}
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__brand {
+  /* (the shelf's spines are about 5 widths tall to a real one's 13, so the
+     parts go by shares of the height, and the print is small) */
+  position: absolute; left: 0; right: 0; top: 19%; height: 15%;
+  writing-mode: vertical-rl; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; white-space: nowrap;
+  font-family: var(--font-body); font-size: 0.14em; line-height: 1; color: var(--ps2-spine-logo);
+}
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__brand sub { font-size: 1.1em; vertical-align: baseline; margin-top: 0.15em; }
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__art {
+  position: absolute; left: 6%; top: 35%; width: 88%; height: 54%;
+  object-fit: cover; image-rendering: var(--tex-rendering); filter: brightness(0.55) saturate(1.2);
+  border-top: 1px solid rgb(var(--jewel-clear-rgb) / 0.35);
+}
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__title {
+  /* (centred across by its line height, the spine's width; a title too long
+     for it ends in an ellipsis) */
+  position: absolute; left: 0; top: 36%; width: 100%; height: 52%;
+  writing-mode: vertical-rl; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--font-ui); font-size: 0.46em; line-height: 2.17em;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-white);
+  text-shadow: 1px 1px 0 rgb(var(--c-ink-rgb) / 0.8);
+}
+:is(.shelf-case__item--ps2, .shelf-dvdcase--ps2 .shelf-dvdcase__spine) .shelf-case__code {
+  /* SLUS-12345 and the NTSC U/C box: two short lines of print */
+  position: absolute; left: 22%; right: 22%; bottom: 2.5%; height: 6%;
+  background:
+    linear-gradient(90deg, var(--ps2-spine-print) 0 30%, transparent 30% 45%, var(--ps2-spine-print) 45% 75%, transparent 75%) 0 0 / 100% 100% no-repeat;
+  opacity: 0.7;
+}
+/* The PS2 case that comes out (case-ps1.js), built into the PS2 figure: a
+   DVD-size keep case (135 x 190 mm, 14 thick; the disc 120) from the console's
+   --xw, black plastic with the clear sleeve over the insert, the PS2 band down
+   its spine, the blue disc */
+.shelf-dvdcase--ps2 { --kw: calc(var(--xw) * 0.95); --kh: calc(var(--kw) * 1.41); --kd: calc(var(--kw) * 0.1); }
+.shelf-dvdcase--ps2 .shelf-dvdcase__face { background: linear-gradient(90deg, var(--ps2-case-hi), var(--ps2-case) 30%); }
+.shelf-dvdcase--ps2 .shelf-dvdcase__inside {
+  background: radial-gradient(circle, var(--ps2-case-hi) 0 7%, var(--ps2-case) 7.5%);
+}
+/* its spine printed like the shelf's (above), sized from its thickness */
+.shelf-dvdcase--ps2 .shelf-dvdcase__spine { font-size: var(--kd); background: var(--ps2-case); }
+.shelf-dvdcase--ps2 :is(.shelf-dvdcase__cover, .shelf-dvdcase__lining)::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgb(var(--jewel-clear-rgb) / 0.22), transparent 30%, rgb(var(--jewel-clear-rgb) / 0.08) 60%, transparent 75%);
+}
+
 /* A look with no STOW entry in case.js yet (it warns): plain blocks */
 .shelf-case__item--plain {
   width: calc(var(--cw) * 0.06 * var(--v));

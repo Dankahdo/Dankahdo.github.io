@@ -14,8 +14,10 @@
      gallery  App.gallery, the full-screen photo gallery (kits, events)
      shelf/   model (the tree), tiles (tile markup), looks (the pop-out figures,
               App.looks), conveyor (page turns), case (display furniture: the Manga Shelf's
-              bookcase, App.cases), case-dvd (the anime floor's DVD
-              cases, App.cases.STOW.tv), screen (the select screen itself, App.shelf)
+              bookcase, App.cases), case-show (a case coming out for a figure,
+              App.cases.show), case-dvd (the anime floor's DVD cases,
+              App.cases.STOW.tv), case-ps1 (the PS1/PS2 floors' cases,
+              App.cases.STOW.ps1/ps2), screen (the select screen itself, App.shelf)
      router   switches screens; the last file, it starts everything
 
    Content lives in js/content.js (window.SITE) and the generated lists in
