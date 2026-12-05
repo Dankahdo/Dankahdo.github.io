@@ -1,7 +1,7 @@
 /* shelf/looks.js: the "looks" a floor can give its pop-out figures (App.looks),
    and popArt(), which builds the figure for an entry. Pure functions: data in,
    HTML out. Styled in css/shelf-looks.css; colours are the theme's --book-*,
-   --disc-*, --cart-*, --snes-*, --tv-*, --proj-*, --ps1-*, --ps2-* and --ds-* tokens.
+   --disc-*, --cart-*, --snes-*, --tv-*, --proj-*, --ps1-*, --ps2-*, --x360-* and --ds-* tokens.
 
    A floor picks one in content.js with look: "name" or "name modifier"
    ("disc black"): the name picks the look, the modifier is a variant of it.
@@ -9,7 +9,7 @@
    Each entry in LOOKS is one of two kinds:
    - shape: replaces the picture with a 3D object (book, disc, cart, snes). The
      usual picture/score hologram swap still wraps it.
-   - pop: builds the whole figure itself (tv, projector, ps1, ps2, ds), usually by
+   - pop: builds the whole figure itself (tv, projector, ps1, ps2, x360, ds), usually by
      wrapping popArt() of a simpler look in a scene, so the swap happens inside.
    test: [root, faces, count] tells the smoke test what a figure with a picture
    must contain: `count` elements matching `faces` inside `root`.
@@ -163,6 +163,32 @@
       <span class="shelf-ps1__pic">${inner}</span>
     </span>`;
 
+  // look: "x360" floats the game's disc at its usual size beside a black Xbox 360
+  // standing on end, its front (ring of light at the top, the tray's slot down
+  // the middle, the USB flap at the bottom) turned toward it. Now and then the
+  // disc turns edge-on, shrinks to fit and starts going into the slot; halfway in
+  // it stops, the ring flashes three red quarters (the console's famous failure),
+  // and it's thrown back out and returns to where it was.
+  const console360 = (inner) =>
+    `<span class="shelf-x360"><span class="shelf-x360__scene">
+      <span class="shelf-x360__console">
+        <span class="shelf-x360__face shelf-x360__back"></span>
+        <span class="shelf-x360__face shelf-x360__left"></span>
+        <span class="shelf-x360__face shelf-x360__right"></span>
+        <span class="shelf-x360__face shelf-x360__top"></span>
+        <span class="shelf-x360__face shelf-x360__front">
+          <span class="shelf-x360__glow"></span>
+          <span class="shelf-x360__ring"></span>
+          <span class="shelf-x360__ring shelf-x360__ring--red"></span>
+          <span class="shelf-x360__power"></span>
+          <span class="shelf-x360__eject"></span>
+          <span class="shelf-x360__slot"></span>
+          <span class="shelf-x360__flap"></span>
+        </span>
+      </span>
+      <span class="shelf-x360__pic">${inner}</span>
+    </span></span>`;
+
   // look: "ds": an open Nintendo DS Lite lying on the tile. The cover plays on the
   // top screen (whole, over a blurred copy of itself, since DS boxes are taller
   // than the 4:3 screen) and the score sits on the touch screen below, so both
@@ -218,6 +244,7 @@
     projector: { pop: (item) => projector(popArt(item)), test: [".shelf-proj", ".shelf-proj__face", 5] },
     ps1: { pop: (item) => console3d(popArt(item, "disc black")), test: [".shelf-ps1", ".shelf-ps1__face, .shelf-ps1 .shelf-disc__face", 12] },
     ps2: { pop: (item) => console3d(popArt(item, "disc blue"), true), test: [".shelf-ps1--slim", ".shelf-ps1__face, .shelf-ps1--slim .shelf-disc__face", 12] },
+    x360: { pop: (item) => console360(popArt(item, "disc")), test: [".shelf-x360", ".shelf-x360__face, .shelf-x360 .shelf-disc__face", 12] },
     ds: { pop: ds3d, test: [".shelf-ds", ".shelf-ds__face", 11] },
   };
 

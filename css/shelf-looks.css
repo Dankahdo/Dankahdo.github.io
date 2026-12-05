@@ -530,6 +530,157 @@
   background: var(--ps1-grey-hi); box-shadow: 0 0 0 1px var(--ps1-grey-lo);
 }
 .shelf-ps1--slim .shelf-ps1__led { left: auto; right: 4.5%; top: 25%; width: 2.5%; translate: 0 -50%; }
+/* A game disc beside a black Xbox 360 standing on end (look: "x360"). The disc
+   keeps its usual size (--vd, the same as .shelf-disc's --dd) and its usual
+   place; the console stands on the tile behind it, to the left (--v-x across,
+   --v-z back), so it fits the tile, its narrow front turned a little (--v-turn), drawn about as tall as the disc rather than to
+   scale (the real one is 2.6 discs tall). Its front, top to bottom: the ring of
+   light round the power button, the eject button, the tray's slot, the USB flap.
+   Sized from --vd by:
+     --v-tall    the console's height        --v-thin, --v-deep  its width and depth (real ratios)
+     --v-slot    the slot's length           --v-sy              the slot's centre (share of the height)
+     --v-fit     the disc's scale when it goes in: just under the slot (derived) */
+.shelf-x360 {
+  --vd: clamp(84px, 13vw, 150px);
+  --v-tall: 1.15; --v-thin: 0.27; --v-deep: 0.835; --v-slot: 0.5; --v-sy: 0.56; --v-turn: -20deg;
+  /* the console's right edge stops just past the disc's left edge, so of the
+     swaying disc only the part within ~20deg of face-on is ever over it, and that
+     swings back at most sin(20deg) x the radius = 0.17 --vd: its front stands
+     further back than that, so the sway never cuts into it */
+  --v-x: calc(var(--vd) * -0.28); --v-z: calc(var(--vd) * 0.2);
+  --vh: calc(var(--vd) * var(--v-tall)); --vw: calc(var(--vh) * var(--v-thin)); --vdp: calc(var(--vh) * var(--v-deep));
+  --v-fit: calc(var(--v-tall) * var(--v-slot) * 0.92);
+  position: relative; display: block; transform-style: preserve-3d;
+  width: var(--vd); height: var(--vh);
+  animation: ps1-jitter 0.45s steps(1) infinite;
+  /* room above for the console's top, so the name floats clear of it */
+  margin-top: calc(var(--vd) * 0.4);
+}
+.shelf-x360__scene { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(var(--v-turn)); }
+/* The console: its element is the front face's rectangle; the box goes back
+   --vdp from there. Each side is hinged on the front's edge and turned back. */
+.shelf-x360__console {
+  position: absolute; left: var(--v-x); top: 0; width: var(--vw); height: var(--vh); transform-style: preserve-3d;
+  transform: translateZ(calc(var(--v-z) * -1));
+}
+.shelf-x360__face {
+  position: absolute; display: block; backface-visibility: hidden;
+  background: linear-gradient(180deg, var(--x360-black-hi), var(--x360-black) 30%, var(--x360-black-lo));
+}
+.shelf-x360__front {
+  inset: 0; border-radius: 3px;
+  /* the faceplate curves in down the middle */
+  background:
+    linear-gradient(180deg, rgb(var(--c-white-rgb) / 0.12), transparent 35%),
+    linear-gradient(90deg, var(--x360-black-lo), var(--x360-black-hi) 28%, var(--x360-black) 55%, var(--x360-black-lo));
+}
+.shelf-x360__back { inset: 0; transform: translateZ(calc(var(--vdp) * -1)) rotateY(180deg); background: var(--x360-black-lo); }
+.shelf-x360__left { top: 0; left: calc(var(--vdp) * -1); width: var(--vdp); height: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+.shelf-x360__right {
+  top: 0; left: 100%; width: var(--vdp); height: 100%; transform-origin: 0 50%; transform: rotateY(90deg);
+  background:
+    linear-gradient(115deg, transparent 30%, rgb(var(--c-white-rgb) / 0.1) 45%, transparent 60%),
+    linear-gradient(180deg, var(--x360-black-hi), var(--x360-black) 30%, var(--x360-black-lo));
+}
+/* A grille of vent holes on the side, and on the top end */
+.shelf-x360__right::before {
+  content: ""; position: absolute; left: 22%; right: 22%; top: 28%; bottom: 28%; border-radius: 3px;
+  background: radial-gradient(circle, var(--x360-black-lo) 0 38%, transparent 45%) 0 0 / 5px 5px;
+}
+.shelf-x360__top {
+  left: 0; top: calc(var(--vdp) * -1); width: 100%; height: var(--vdp); transform-origin: 50% 100%; transform: rotateX(90deg);
+  background: radial-gradient(circle, var(--x360-black-lo) 0 38%, transparent 45%) 0 0 / 5px 5px, var(--x360-black);
+}
+/* The ring of light: four quarters round the power button. Normally only one
+   glows green; the red copy on top (three red quarters, the fourth dark) flashes
+   while the disc is stuck. Both are rings cut out with a mask (leaves). */
+.shelf-x360__ring, .shelf-x360__power, .shelf-x360__glow { position: absolute; left: 50%; top: 11%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; }
+.shelf-x360__ring {
+  width: 60%;
+  background: conic-gradient(
+    var(--x360-ring) 0 86deg, transparent 86deg 94deg, var(--x360-ring) 94deg 176deg, transparent 176deg 184deg,
+    var(--x360-ring) 184deg 266deg, transparent 266deg 274deg, var(--x360-green) 274deg 356deg, transparent 356deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 60%, var(--c-ink) 62% 69%, transparent 71%);
+  mask: radial-gradient(circle, transparent 0 60%, var(--c-ink) 62% 69%, transparent 71%);
+}
+.shelf-x360__ring--red {
+  opacity: 0;
+  background: conic-gradient(
+    var(--x360-red) 0 86deg, transparent 86deg 94deg, var(--x360-red) 94deg 176deg, transparent 176deg 184deg,
+    var(--x360-red) 184deg 266deg, transparent 266deg 274deg, var(--x360-ring) 274deg 356deg, transparent 356deg);
+  animation: ss-x360-rrod 10s step-end infinite;
+}
+.shelf-x360__glow {
+  width: 150%; opacity: 0;
+  background: radial-gradient(circle, rgb(var(--x360-red-rgb) / 0.55), transparent 65%);
+  animation: ss-x360-rrod 10s step-end infinite;
+}
+.shelf-x360__power {
+  width: 30%;
+  background: radial-gradient(circle at 40% 35%, var(--x360-chrome), var(--x360-chrome-lo));
+  box-shadow: 0 0 0 1px var(--x360-black-lo);
+}
+.shelf-x360__eject {
+  position: absolute; left: 50%; top: 21%; width: 34%; height: 2.4%; translate: -50% 0; border-radius: 99px;
+  background: var(--x360-black-hi); box-shadow: 0 0 0 1px var(--x360-black-lo);
+}
+/* The tray's slot down the middle, in a chrome-edged panel */
+.shelf-x360__slot {
+  position: absolute; left: 50%; translate: -50% 0; width: 9%;
+  top: calc(var(--v-sy) * 100% - var(--v-slot) * 50%); height: calc(var(--v-slot) * 100%);
+  border-radius: 1px; background: var(--c-ink);
+  box-shadow: 0 0 0 3px var(--x360-black-lo), 0 0 0 4px var(--x360-chrome-lo);
+}
+.shelf-x360__flap {
+  position: absolute; left: 50%; top: 86%; width: 48%; height: 7%; translate: -50% 0; border-radius: 2px;
+  background: linear-gradient(180deg, var(--x360-black-hi), var(--x360-black-lo));
+  box-shadow: 0 0 0 1px var(--x360-black-lo);
+}
+/* The disc, level with the slot */
+.shelf-x360__pic {
+  position: absolute; left: 0; top: calc(var(--vh) * var(--v-sy) - var(--vd) / 2);
+  width: var(--vd); height: var(--vd); display: grid; place-items: center; transform-style: preserve-3d;
+}
+/* The 10 s loop (rotate/translate/scale are their own properties, so the
+   jitter keeps transform; translate is in the scene's space):
+     0-48% sways        50-58% turns edge-on (label to the right), shrinks to
+     --v-fit and moves back and across to just in front of the slot   60-66% goes in, to its middle
+     66-80% stuck: the ring flashes red       80-84% thrown back out
+     84-95% grows, turns back and returns to its place */
+.shelf-x360 .shelf-disc {
+  --dd: var(--vd);
+  --ax: calc(var(--v-x) + var(--vw) / 2 - var(--vd) / 2);
+  --out: calc(var(--vd) * var(--v-fit) / 2 + var(--vw) * 0.4 - var(--v-z));
+  --in: calc(var(--v-z) * -1);
+  animation: ps1-jitter 0.45s steps(1) infinite, ss-x360-load 10s ease-in-out infinite;
+}
+.shelf-x360 .shelf-disc__spin { animation: ss-x360-sway 10s ease-in-out infinite; }
+@keyframes ss-x360-load {
+  0%, 50% { translate: 0 0 0; rotate: y 0deg; scale: 1; }
+  58%, 60% { translate: var(--ax) 0 var(--out); rotate: y 90deg; scale: var(--v-fit); animation-timing-function: ease-in; }
+  66%, 80% { translate: var(--ax) 0 var(--in); rotate: y 90deg; scale: var(--v-fit); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  84%, 86% { translate: var(--ax) 0 var(--out); rotate: y 90deg; scale: var(--v-fit); animation-timing-function: ease-in-out; }
+  95%, 100% { translate: 0 0 0; rotate: y 0deg; scale: 1; }
+}
+@keyframes ss-x360-sway {
+  0%, 100% { transform: rotateY(-28deg); }
+  12% { transform: rotateY(18deg); }
+  24% { transform: rotateY(-28deg); }
+  36% { transform: rotateY(18deg); }
+  48%, 95% { transform: rotateY(0deg); }
+}
+@keyframes ss-x360-rrod {
+  0%, 66% { opacity: 0; }
+  67% { opacity: 1; }
+  70% { opacity: 0.15; }
+  72% { opacity: 1; }
+  75% { opacity: 0.15; }
+  77% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-x360 .shelf-disc, .shelf-x360 .shelf-disc__spin, .shelf-x360__ring--red, .shelf-x360__glow { animation: none; }
+}
 /* A 90s CRT (look: "tv"): the cabinet box, the tube's narrower box behind it,
    rabbit ears on top. Every face is placed by the same rule: centred in the
    --tw x --th frame at size --fw x --fh, then turned and pushed out by its

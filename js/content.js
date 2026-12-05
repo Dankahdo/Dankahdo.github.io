@@ -45,7 +45,7 @@ window.SITE = {
   //            instead of a flat picture, e.g. for manga. "disc" makes it a game
   //            disc with the cover on its label; "disc black" / "disc blue" colour
   //            the data side like PS1 / PS2 discs; "ps1" is that black disc floating
-  //            over an original PlayStation, "ps2" the blue one over a PS2 slim. "cart" makes it an SNES cartridge,
+  //            over an original PlayStation, "ps2" the blue one over a PS2 slim, "x360" a silver one beside a standing Xbox 360. "cart" makes it an SNES cartridge,
   //            "snes" that cartridge in an SNES console. "tv" plays it on a CRT,
   //            with the score swapping in on the screen. "projector" keeps the
   //            picture as is and adds a film projector shining onto it. "ds"
@@ -124,7 +124,7 @@ window.SITE = {
         { title: "PlayStation", short: "PS1", badge: "PS1", image: "assets/shelf/ps1.png", description: "Games on the original PlayStation.", source: "gamesPS1", look: "ps1" },
         { title: "PlayStation 2", short: "PS2", badge: "PS2", image: "assets/shelf/ps2.png", description: "Games on the PlayStation 2.", source: "gamesPS2", look: "ps2" },
         { title: "PlayStation 3", short: "PS3", badge: "PS3", image: "assets/shelf/ps3.png", description: "Games on the PlayStation 3.", source: "gamesPS3", look: "disc" },
-        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "disc" },
+        { title: "Xbox 360", short: "Xbox 360", badge: "360", image: "assets/shelf/xbox360.png", description: "Games on the Xbox 360.", source: "games360", look: "x360" },
         { title: "Super Nintendo", short: "SNES", badge: "SNES", image: "assets/shelf/snes.png", description: "Games on the Super Nintendo.", source: "gamesSNES", look: "snes" },
         { title: "Game Boy", short: "Game Boy", badge: "GB", image: "assets/shelf/gameboy.png", description: "Games on the Game Boy.", source: "gamesGB" },
         { title: "Nintendo DS", short: "DS", badge: "DS", image: "assets/shelf/ds.png", description: "Games on the Nintendo DS.", source: "gamesDS", look: "ds" },

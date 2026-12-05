@@ -139,6 +139,15 @@
   --ps2-black-lo: #0a0a0e;
   --ps2-led: #4be060;
   --ps2-well: #121218;
+  --x360-black: #16171c;          /* the Xbox 360 by the 360 discs: black plastic, light/shade, chrome, ring of light (off, green, red) */
+  --x360-black-hi: #363842;
+  --x360-black-lo: #050507;
+  --x360-chrome: #d3d8e0;
+  --x360-chrome-lo: #6c7179;
+  --x360-ring: #2b2d33;
+  --x360-green: #5cff6a;
+  --x360-red: #ff2a2a;
+  --x360-red-rgb: 255 42 42;
   --ds-shell: #c8202c;            /* the open DS Lite under the DS games: red outside, black inside, keys, holes, screens, light */
   --ds-shell-hi: #ec4a52;
   --ds-shell-lo: #6e0e16;
