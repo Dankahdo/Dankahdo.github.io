@@ -10,7 +10,7 @@ window.SITE = {
 
   // Links on the profile screen. type picks the icon: github, linkedin, x, or link
   socials: [
-    { type: "github", label: "GitHub", url: "https://github.com/dankahdo" },
+    
   ],
 
   // Profile text, one string per paragraph
