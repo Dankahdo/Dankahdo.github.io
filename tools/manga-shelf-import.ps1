@@ -126,7 +126,7 @@ $entries = foreach ($line in [IO.File]::ReadAllLines($path, [Text.Encoding]::UTF
 
   # Which volumes I own and which are missing (see VOLUMES at the top)
   $total = 0; $ownText = $vols
-  if ($vols -match "^(?:(.*\S)\s+)?of\s+(\d{1,4})$") { $ownText = [string]$Matches[1]; $total = [int]$Matches[2] }
+  if ($vols -match "^(?:(.*[^\s])\s*)?of\s*(\d{1,4})$") { $ownText = [string]$Matches[1]; $total = [int]$Matches[2] }
   elseif ($vols -match "^all\s+(\d{1,4})$") { $ownText = "all"; $total = [int]$Matches[1] }
   $written = $total -gt 0
   if (-not $written -and $m.url -match "/manga/(\d+)$") { $total = [int]$totals[$Matches[1]] }
