@@ -1,0 +1,65 @@
+/* volumes.css: the Manga Shelf's volume tracking: the count badge on tiles, the
+   info bar's VOLUMES button and the checklist it opens (js/app/volumes.js).
+   Part of the site styles, split by feature. Loaded after gallery.css, before
+   the theme and motion.css. */
+
+/* "70/116" on the top face of a tile; a complete set turns cyan */
+.shelf-tile__vols {
+  position: absolute; top: 5px; right: 5px; z-index: 1; padding: 0 5px;
+  font-size: 0.68rem; line-height: 1.4; color: var(--c-accent);
+  background: rgb(var(--c-shade-rgb) / 0.85); border: 1px solid currentColor;
+  transform: translateZ(1px); pointer-events: none;
+}
+.shelf-tile__vols.is-complete { color: var(--c-hud); }
+
+.select-screen__volumes { white-space: nowrap; background: linear-gradient(90deg, var(--c-ember), var(--c-hot)); color: var(--c-on-hot); }
+.select-screen__volumes.is-none { display: none; }
+/* Phones: no room for both buttons and the count, which is on the tile anyway
+   (the buttons are the taller ones, so the bar keeps its height) */
+@media (max-width: 480px) {
+  .select-screen__side:has(.select-screen__volumes:not(.is-none)) > .select-screen__status { display: none; }
+}
+
+/* ---------- The checklist ----------
+   The shared .select-screen frame over the whole window, see-through like the gallery */
+.volumes {
+  position: fixed; inset: 0; z-index: 50; border: 0; border-radius: 0;
+  display: flex; flex-direction: column; gap: clamp(0.75rem, 2vh, 1.25rem);
+  background:
+    linear-gradient(90deg, rgb(var(--c-primary-rgb) / 0.16), rgb(var(--c-hot-rgb) / 0.08) 50%, rgb(var(--c-primary-rgb) / 0.16)),
+    rgb(var(--c-bg-rgb) / 0.8);
+  -webkit-backdrop-filter: blur(12px) saturate(0.8);
+  backdrop-filter: blur(12px) saturate(0.8);
+  animation: ss-ghost-in 0.25s steps(4) both;
+}
+.volumes[hidden] { display: none; }
+.volumes::before { display: none; } /* the frame's side stripes would run through the list */
+body.has-volumes { overflow: hidden; }
+
+.volumes__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.5rem; }
+.volumes__have { font-size: clamp(1.1rem, 3vw, 1.5rem); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-accent); }
+.volumes__missing { font-family: var(--font-body); color: var(--c-text-soft); overflow-wrap: anywhere; }
+.volumes.is-complete :is(.volumes__have, .volumes__missing) { color: var(--c-hud); }
+/* How much of the series is on the shelf */
+.volumes__meter { height: 10px; border: 1px solid var(--c-line); background: var(--c-panel); }
+.volumes__meter::before {
+  content: ""; display: block; height: 100%; width: calc(var(--have, 0) * 100%);
+  background: linear-gradient(90deg, var(--c-primary), var(--c-hot));
+}
+
+.volumes__grid {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px;
+  margin: 0; padding: 6px; list-style: none;
+}
+.volumes__vol {
+  position: relative; height: 60px; display: grid; place-items: center; font-size: 0.95rem;
+  color: var(--c-muted); border: 2px dashed var(--c-line); background: rgb(var(--c-void-rgb) / 0.6);
+}
+/* The same for screen readers, in words */
+.volumes__say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.volumes__vol.is-owned {
+  color: var(--c-on-accent); border: 2px solid var(--c-accent-pale);
+  background: linear-gradient(180deg, var(--c-accent), var(--c-hot));
+  box-shadow: 3px 3px 0 var(--c-primary-deep);
+}

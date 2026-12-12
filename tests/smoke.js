@@ -309,6 +309,46 @@
       await sleep(STEP);
     }
   };
+  // The Manga Shelf's volume tracking: badges, the missing filter and the checklist
+  const checkVolumes = async () => {
+    const path = floorPaths().find((p) => {
+      const n = p.reduce((x, i) => x.children[i], App.model.root);
+      return !n.children && (n.entries || []).some((e) => e.volumes?.lack);
+    });
+    if (!path) return;
+    for (const i of path) {
+      tiles()[i].click();
+      await sleep(STEP);
+    }
+    const list = path.reduce((x, i) => x.children[i], App.model.root).entries;
+    const short = list.filter((e) => e.volumes?.lack).sort((a, b) => b.volumes.lack - a.volumes.lack);
+    const set = async (id, value) => {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event("change"));
+      await sleep(100);
+    };
+    await set("#shelfFilter", "vol:missing");
+    await set("#shelfSort", "missing");
+    const shown = tiles().filter((t) => !t.classList.contains("is-empty"));
+    check("volumes: the filter keeps only series with missing volumes", $("#shelfCount").textContent === `${short.length} / ${list.length}`, $("#shelfCount").textContent);
+    check("volumes: most missing first", shown[0].getAttribute("aria-label").startsWith(short[0].title), shown[0].getAttribute("aria-label"));
+    check("volumes: tiles have the count badge", shown.every((t) => t.querySelector(".shelf-tile__vols")));
+    const v = short[0].volumes;
+    const panel = $("#volumes");
+    const bar = $("#shelf .select-screen__info").offsetHeight;
+    shown[0].click();
+    $("#shelfVolumes").click();
+    check("volumes: VOLUMES opens the checklist", !panel.hidden && $("#main").inert === true);
+    check("volumes: a slot per volume, owned ones lit", panel.querySelectorAll(".volumes__vol").length === v.have + v.lack && panel.querySelectorAll(".is-owned").length === v.have);
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    check("volumes: Esc returns to the locked tile", panel.hidden && !$("#main").inert && layer().classList.contains("is-locked") && document.activeElement === shown[0]);
+    check("volumes: info bar keeps its height", $("#shelf .select-screen__info").offsetHeight === bar);
+    for (let k = 0; k < path.length; k++) {
+      $("#shelfBack").click();
+      await sleep(STEP);
+    }
+    check("volumes: no VOLUMES button elsewhere", $("#shelfVolumes").classList.contains("is-none"));
+  };
   const pageSize = () => parseInt(getComputedStyle($("#shelfStack")).getPropertyValue("--cols"), 10) * 2;
 
   // Themes: a test theme (tests/fixtures) recolours the accent, changes a
@@ -387,6 +427,9 @@
 
     // The photo gallery
     await checkGallery();
+
+    // Owned and missing manga volumes
+    await checkVolumes();
 
     // Theme switching
     await checkThemes();

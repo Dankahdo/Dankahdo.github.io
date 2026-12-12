@@ -60,6 +60,8 @@ Your name, profile text, stat sheet, links and shelf categories live in **`js/co
   powershell -ExecutionPolicy Bypass -File tools/manga-shelf-import.ps1
   ```
   This rewrites `js/data/manga-shelf.js`, in the order of your list. It warns about titles it can't find on the Manga list or that could mean several manga. The AniList import runs this too, so the shelf picks up new covers and scores.
+  - **Owned and missing volumes:** write what you own as `1-11`, `1-3, 5, 7` or `all`, and the site works out what's missing. Tiles show a count (`12/39`), the Status filter has **Missing volumes** / **Complete sets** / **Volumes not listed**, you can sort by most missing, and the **VOLUMES** button (or V) opens a checklist of every volume.
+  - Finished series already know their total from the AniList export (the Japanese edition). For a series still running, or an edition with a different count, add it yourself: `[1-12 of 39]`. Raise that number when a new volume comes out. Series with empty brackets aren't tracked; the import lists them.
 - **Games:** keep your list in `MISC/games.txt`, one game per line: `[console] [title] [status] [score] [thoughts]`, e.g. `[PS2] [Shadow of the Colossus] [Beaten] [10] [the best boss fights ever made]`. The console is PS1, PS2, PS3, 360, SNES, GB, DS or Steam, and the game goes on that console's floor. Status and score can be left empty (`[]`). Add the year when a name is shared, e.g. `Doom (1993)`. Then run:
   ```powershell
   powershell -ExecutionPolicy Bypass -File tools/games-import.ps1

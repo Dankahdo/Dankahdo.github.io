@@ -58,7 +58,7 @@
     }
   };
 
-  const setInfo = ({ art, name, desc, status, blink, url, photos }) => {
+  const setInfo = ({ art, name, desc, status, blink, url, photos, volumes }) => {
     $("#shelfPortrait").innerHTML = art;
     // The bar has a fixed shape so the floor above never moves: long names and
     // notes are cut short with "…" (see the CSS), and the full text is a tooltip
@@ -98,6 +98,10 @@
     gb.setAttribute("aria-label", n ? `Photos of ${name} (${n})` : "");
     gb.classList.toggle("is-none", !n);
     gb.tabIndex = n ? 0 : -1;
+    // The volume checklist (see volumes.js), only for series whose volumes are listed
+    const vb = $("#shelfVolumes");
+    vb.setAttribute("aria-label", volumes ? `Volumes of ${name}: ${volumes.have} owned, ${volumes.lack} missing` : "");
+    vb.classList.toggle("is-none", !volumes);
   };
   const infoFor = (n) => ({ art: shelfArt(n), name: n.title, desc: n.description, status: statusOf(n), blink: !totalEntries(n), url: n.url });
 
@@ -149,7 +153,7 @@
         for (let i = page * ps; i < (page + 1) * ps; i++) {
           const e = entries()[i];
           const photos = e?.gallery?.length || 0;
-          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), photos, ariaLabel: photos > 1 ? `${e.title}, ${photos} photos` : e.title }) : emptySlot(i));
+          html.push(e ? tileHTML({ i, label: e.title, popName: e.title, art: shelfArt(e), photos, volumes: e.volumes, ariaLabel: e.title + (photos > 1 ? `, ${photos} photos` : "") + (e.volumes ? `, ${e.volumes.have} volumes owned, ${e.volumes.lack} missing` : "") }) : emptySlot(i));
         }
         el.innerHTML = html.join("");
         App.cases.mount(el, node, entries(), { page, size: ps });
@@ -232,7 +236,7 @@
         const filtered = !entries().length && (node.entries || []).length;
         setInfo(
           e
-            ? { art: shelfArt(e), name: e.title, desc: e.note, status: e.meta, url: e.url, photos: e.gallery }
+            ? { art: shelfArt(e), name: e.title, desc: e.note, status: e.meta, url: e.url, photos: e.gallery, volumes: e.volumes }
             : filtered
               ? { art: shelfArt({}), name: "No matches", desc: "Nothing in this list matches your search and filter.", status: "0 found", blink: true }
               : { art: slotNumber(i), name: "Empty slot", desc: `Slot ${i + 1} in ${node.title}. Nothing here yet.`, status: "Empty", blink: true }
@@ -305,13 +309,21 @@
     status: null, // the list's own order: already grouped by status, best scores first
     "score-desc": (a, b) => (b.score || 0) - (a.score || 0),
     "score-asc": (a, b) => (a.score || 11) - (b.score || 11), // unrated last
+    missing: (a, b) => (b.volumes?.lack ?? -1) - (a.volumes?.lack ?? -1), // volumes not listed last
     title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }),
+  };
+  // On a list that tracks volumes (the Manga Shelf), the filter also offers these.
+  // The "vol:" keeps them apart from real statuses.
+  const VOLUME_FILTERS = {
+    "vol:missing": ["Missing volumes", (e) => e.volumes?.lack > 0],
+    "vol:complete": ["Complete sets", (e) => !!e.volumes && App.volumes.isComplete(e.volumes)],
+    "vol:unlisted": ["Volumes not listed", (e) => !e.volumes],
   };
   const buildView = () => {
     const all = current().entries || [];
     const q = fold(search.value.trim());
     const st = filter.value;
-    const view = all.filter((e) => (!q || fold(e.title).includes(q)) && (!st || e.status === st));
+    const view = all.filter((e) => (!q || fold(e.title).includes(q)) && (!st || (VOLUME_FILTERS[st] ? VOLUME_FILTERS[st][1](e) : e.status === st)));
     const cmp = sorters[sortBy.value];
     state.view = cmp ? view.sort(cmp) : view; // Array.sort is stable, so ties keep status order
     $("#shelfCount").textContent = view.length === all.length ? `${all.length} titles` : `${view.length} / ${all.length}`;
@@ -324,6 +336,16 @@
     filter.innerHTML =
       `<option value="">All (${all.length})</option>` +
       [...counts].map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join("");
+    const tracked = all.some((e) => e.volumes);
+    if (tracked) {
+      filter.innerHTML += Object.entries(VOLUME_FILTERS)
+        .map(([key, [label, test]]) => [key, label, all.filter(test).length])
+        .filter(([, , n]) => n)
+        .map(([key, label, n]) => `<option value="${key}">${label} (${n})</option>`)
+        .join("");
+    }
+    sortBy.querySelector('[value="missing"]')?.remove();
+    if (tracked) sortBy.add(new Option("Most missing volumes", "missing"));
     $("#shelfFilterWrap").hidden = !counts.size;
     search.value = "";
     sortBy.value = "status";
@@ -422,6 +444,9 @@
     } else if (!isChoice(node) && (e.key === "g" || e.key === "G") && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       openGallery();
+    } else if (!isChoice(node) && (e.key === "v" || e.key === "V") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      openVolumes();
     }
   });
   // Scroll wheel flips pages on an entries floor: down = next page, up = previous.
@@ -496,6 +521,17 @@
     App.gallery.open({ title: e.title, photos: e.gallery, onClose: () => focusTile(layers[d], i) });
   };
   $("#shelfGallery").addEventListener("click", openGallery);
+
+  // The selected series' volume checklist (VOLUMES button or V), locked the same way
+  const openVolumes = () => {
+    const d = level();
+    const i = state.sel[d];
+    const e = isChoice(current()) ? null : entries()[i];
+    if (!e?.volumes) return;
+    setLock(true);
+    App.volumes.open({ title: e.title, volumes: e.volumes, onClose: () => focusTile(layers[d], i) });
+  };
+  $("#shelfVolumes").addEventListener("click", openVolumes);
 
   $("#shelfBack").addEventListener("click", () => back(true));
   $("#shelfPrev").addEventListener("click", () => flip(-1));

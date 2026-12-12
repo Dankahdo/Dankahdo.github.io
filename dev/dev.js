@@ -159,7 +159,7 @@
       label: "Manga shelf",
       fields: [
         { k: "title", label: "Title or MAL ID", placeholder: "as on the Manga floor", required: true },
-        { k: "volumes", label: "Volumes", placeholder: "e.g. 1-11" },
+        { k: "volumes", label: "Volumes", placeholder: "e.g. 1-11, or 1-11 of 20" },
         { k: "thoughts", label: "Thoughts", wide: true },
       ],
     },

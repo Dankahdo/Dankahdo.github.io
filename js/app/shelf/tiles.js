@@ -38,10 +38,11 @@
   const CAMERA = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
   // photos: how many photos the entry's gallery has; 2 or more shows a badge.
+  // volumes: how much of a manga series I own (see js/app/volumes.js), as a count badge.
   // The pop-out's icon starts empty: screen.js fills it when the tile is selected
   // (see markSelected), so only the selected tile carries a 3D figure and its
   // animations, and they start from the beginning each time.
-  const tileHTML = ({ i, label, ariaLabel, art, popName, empty, photos = 0 }) =>
+  const tileHTML = ({ i, label, ariaLabel, art, popName, empty, photos = 0, volumes }) =>
     `<button type="button" class="shelf-tile${empty ? " is-empty" : ""}" data-i="${i}" style="--n:${i}" tabindex="-1" aria-label="${esc(ariaLabel)}">
       <span class="shelf-tile__side shelf-tile__side--front" aria-hidden="true"></span>
       <span class="shelf-tile__side shelf-tile__side--left" aria-hidden="true"></span>
@@ -49,6 +50,7 @@
       <span class="shelf-tile__art">${art}</span>
       <span class="shelf-tile__label">${esc(label)}</span>
       ${photos > 1 ? `<span class="shelf-tile__photos" aria-hidden="true">${CAMERA}${photos}</span>` : ""}
+      ${volumes ? `<span class="shelf-tile__vols${App.volumes.isComplete(volumes) ? " is-complete" : ""}" aria-hidden="true">${App.volumes.count(volumes)}</span>` : ""}
       <span class="shelf-tile__ring" aria-hidden="true"></span>
       <span class="shelf-tile__hit" aria-hidden="true"></span>
       ${empty ? "" : `<span class="shelf-pop" aria-hidden="true"><span class="shelf-pop__fig">

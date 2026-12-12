@@ -12,6 +12,7 @@
      profile  fills the menu/profile text from SITE
      menu     App.menu
      gallery  App.gallery, the full-screen photo gallery (kits, events)
+     volumes  App.volumes, the Manga Shelf's checklist of owned/missing volumes
      shelf/   model (the tree), tiles (tile markup), looks (the pop-out figures,
               App.looks), conveyor (page turns), case (display furniture: the Manga Shelf's
               bookcase, App.cases), case-show (a case coming out for a figure,

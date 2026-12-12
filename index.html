@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="css/about.css" data-part="about" />
     <link rel="stylesheet" href="css/transitions.css" data-part="transitions" />
     <link rel="stylesheet" href="css/gallery.css" data-part="gallery" />
+    <link rel="stylesheet" href="css/volumes.css" data-part="volumes" />
     <!-- The active theme: its tokens and any restyling of its own (after the parts
          so it wins; themes/themes.js points it at the saved theme). motion.css,
          the reduced-motion switch, stays last. -->
@@ -131,6 +132,7 @@
               <option value="score-desc">Score: high → low</option>
               <option value="score-asc">Score: low → high</option>
               <option value="title">Title: A → Z</option>
+              <!-- "Most missing volumes" is added by shelf/screen.js on lists that track volumes -->
             </select>
           </label>
           <label class="ss-field" id="shelfFilterWrap">
@@ -159,6 +161,8 @@
             <div class="select-screen__actions">
               <!-- Opens the entry's photo gallery (js/app/gallery.js); hidden when it has none -->
               <button type="button" class="ss-btn select-screen__gallery" id="shelfGallery"></button>
+              <!-- Opens the volume checklist (js/app/volumes.js); only on the Manga Shelf -->
+              <button type="button" class="ss-btn select-screen__volumes is-none" id="shelfVolumes">Volumes</button>
               <a class="ss-btn select-screen__link" id="shelfLink" target="_blank" rel="noopener"></a>
             </div>
             <p class="select-screen__status" id="shelfStatus"></p>
@@ -191,6 +195,27 @@
       <div class="gallery__thumbs" id="galleryThumbs" role="group" aria-label="All photos"></div>
     </section>
 
+    <!-- VOLUME CHECKLIST: which volumes of a series are on the Manga Shelf and which
+         are missing. Filled in by js/app/volumes.js. -->
+    <section class="select-screen volumes" id="volumes" role="dialog" aria-modal="true" aria-labelledby="volumesTitle volumesName" hidden>
+      <header class="select-screen__head">
+        <div>
+          <h2 class="select-screen__title" id="volumesTitle">Volumes</h2>
+          <p class="select-screen__mode"><span class="select-screen__floor" aria-hidden="true">VOL</span><span id="volumesName"></span></p>
+        </div>
+        <div class="select-screen__controls">
+          <p class="select-screen__hint" aria-hidden="true"><kbd>V</kbd>:CLOSE <span class="select-screen__hint-move"><kbd>Esc</kbd>:BACK</span></p>
+          <div class="select-screen__nav"><button type="button" class="ss-btn" id="volumesClose">&#9664; Back</button></div>
+        </div>
+      </header>
+      <div class="volumes__summary">
+        <p class="volumes__have" id="volumesHave"></p>
+        <p class="volumes__missing" id="volumesMissing"></p>
+      </div>
+      <div class="volumes__meter" aria-hidden="true"></div>
+      <ul class="volumes__grid" id="volumesGrid" tabindex="0" aria-label="All volumes"></ul>
+    </section>
+
     <!-- Generated lists (tools/*-import.ps1), each registered by name in SHELF_DATA -->
     <script src="js/data/anilist.js"></script>
     <script src="js/data/letterboxd.js"></script>
@@ -207,6 +232,7 @@
     <script src="js/app/profile.js"></script>
     <script src="js/app/menu.js"></script>
     <script src="js/app/gallery.js"></script>
+    <script src="js/app/volumes.js"></script>
     <script src="js/app/shelf/model.js"></script>
     <script src="js/app/shelf/tiles.js"></script>
     <script src="js/app/shelf/looks.js"></script>
